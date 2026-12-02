@@ -123,3 +123,23 @@ Census of all 4,810 held bhavcopy files (`trade-structure-a1/census_files.csv`):
 **Unchanged:** the overnight/intraday decomposition (stopped at Gate 4), and C as an exploratory comparator with no promotion.
 
 **Reopen condition:** none for this family. A different microstructure source (order-book or tick data through the academic channel) would be a new mechanism, not a rerun.
+
+## Qualifications appended 2 Dec 2026 (independent quant review; the result above is preserved unchanged)
+
+**What the review reproduced:** the scored numbers, independently from the saved files and joined by key. TRADE_STACK − STACK −0.0030 [−0.0092, +0.0020]; TRADE_C − C +0.0013 [−0.0034, +0.0059]; placebo IC 0.0526. The script hash matches the protocol (`8c34eab6…`).
+
+**Qualifications:**
+
+1. **Placebo.** The placebo was recorded but did not gate the decision (`trade_structure_a1.py` stage_run). Its pass threshold (|gain| < 0.003) is about one paired SE, so passing was partly luck. The secondary comparison had no placebo.
+   - The FUTILE verdict does not depend on the placebo, because futility needs no control to pass.
+   - A future protocol must make the control govern qualification.
+2. **Hash binding at run time was incomplete.** It covered the script, the study's own inputs and four A1 files. It did **not** cover:
+   - `rank-obj-a1/predictions.csv.gz` (the C comparator), `labels-v2.csv.gz` or the exposed-origin list;
+   - the imported modules (`agg_all_signals_a1.py`, `rank_obj_a1.py`, `inference.py`).
+   - The consolidation re-scoring (2 Dec) found these files bit-identical to what other studies used: STACK identical across three saved files, C equal to its members, labels aligned. So the risk did not materialise.
+3. **Run guard.** The NOT_BEFORE / Friday-window guard is checked only at start, and a run takes hours. results.json is stamped 2 Dec 01:27 IST, so the guard was satisfied.
+4. **Interrupted-run semantics.**
+   - `predictions.csv.gz` is written before labels are read and before `results.json`. Writes are not atomic, and only `results.json` blocks a re-run.
+   - No attempt ledger existed, so the 26 Nov accidental start is documented in prose only.
+   - Fix adopted for new studies (RECENCY_C_A1, 2 Dec): an `attempt.json` marker written before fitting, temp-file + rename writes, and the predictions hash stored in results.
+5. **Top-20 control.** The protocol lists an executable top-20 control that stage_run does not compute. It is computed descriptively in `consolidation-20261202/economics.json`: TRADE_C gross 0.712, net BASE 0.287.

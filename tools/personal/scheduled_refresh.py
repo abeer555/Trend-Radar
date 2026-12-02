@@ -20,6 +20,7 @@ import json
 import os
 import subprocess
 import sys
+import types
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -39,6 +40,57 @@ LOG = RESEARCH / "scheduled-refresh-log.ndjson"
 LOCK = RESEARCH / ".scheduled-refresh.lock"
 PY = ROOT / "backend/.venv312/bin/python"
 LAUNCHER = ROOT / "trendradar"
+
+# Bounded in-window retry (owner authorisation recorded 2 Dec 2026, after the 27 Nov 2026 failure: one truncated provider batch left the scan at 472/500 < 95% and nothing retried).
+# The 95% guard, the window, the deadline and the journal are unchanged: a failed data step is retried, at most MAX_ATTEMPTS refreshes per weekly origin (counted from the log,
+# so a restarted process cannot exceed it), each retry only if it can still START before the latest start; the app is restarted while the job waits.
+MAX_ATTEMPTS = 5
+RETRY_DELAYS = (dt.timedelta(minutes=30), dt.timedelta(hours=2), dt.timedelta(hours=6), dt.timedelta(hours=12))
+POLL_SECONDS = 60.0
+
+
+def attempts_logged(origin: str, log: Path | None = None) -> int:
+    """attempts STARTED for this origin (an ATTEMPT_STARTED line is written before each refresh, so a process killed mid-attempt still counts)."""
+    return sum(1 for e in read_log(log) if e.get("kind") == "ATTEMPT_STARTED" and e.get("origin") == origin)
+
+
+def failure_class(res: dict, proc=None) -> str:
+    """what failed, from the refresh's own status (sync-status.json) and exit code; never from an outcome."""
+    steps = res.get("steps") or {}
+    if res.get("outcome") == "RECORDED":
+        return "NONE"
+    if res.get("timed_out"):
+        return "TIMEOUT"
+    if res.get("status_stale"):
+        return "STATUS_NOT_WRITTEN"                      # the refresh exited before recording its steps (app running, lock held, crash): nothing is known, so it is retried
+    if res.get("refresh_rc") == 3:
+        return "PROVIDER_NOT_FINAL_OR_DEGRADED"          # refresh_scan.py: the benchmark lacked the session or a universe-wide failure; nothing was scored
+    if steps.get("prices") in ("FAILED", "STALE") or not steps:
+        return "PRICES"                                  # the scan failed its 95% guard, could not publish, or did not reach the expected session
+    if steps.get("history") == "STALE":
+        return "HISTORY"
+    if res.get("dist_origin_recorded") and not res.get("finished_inside_window"):
+        return "LATE_FINISH"
+    return "JOURNAL_OR_OTHER"
+
+
+def retryable(res: dict) -> bool:
+    """a data-availability failure is retried; a deterministic one (the journal step failing on fresh inputs, a late finish) is not."""
+    return failure_class(res) in ("PROVIDER_NOT_FINAL_OR_DEGRADED", "PRICES", "HISTORY", "STATUS_NOT_WRITTEN", "TIMEOUT")
+
+
+def _sleep(seconds: float) -> None:
+    import time
+    time.sleep(seconds)
+
+
+def wait_until(target: dt.datetime) -> None:
+    """wall-clock wait in short steps (a sleeping Mac suspends monotonic timers; the deadline is re-checked by the caller after waking)."""
+    while True:
+        left = (target - dt.datetime.now(IST)).total_seconds()
+        if left <= 0:
+            return
+        _sleep(min(POLL_SECONDS, left))
 
 
 def load_calendar(refresh: bool = False) -> TC.Calendar:
@@ -148,14 +200,18 @@ def app_state() -> dict:
         return {}
 
 
-def journal_result(expected: str) -> dict:
+def journal_result(expected: str, since: dt.datetime | None = None) -> dict:
+    """the refresh's own step status; a status file not rewritten since `since` (the attempt start) is stale and its steps are NOT used."""
     out = {"journal_step": None, "dist_origin_recorded": None}
     try:
-        st = json.loads((RESEARCH / "sync-status.json").read_text())["steps"]
+        f = RESEARCH / "sync-status.json"
+        if since is not None and dt.datetime.fromtimestamp(f.stat().st_mtime, dt.timezone.utc) < since.astimezone(dt.timezone.utc) - dt.timedelta(seconds=2):
+            raise ValueError("stale status")
+        st = json.loads(f.read_text())["steps"]
         out["journal_step"] = {"status": st["journal"]["status"], "last_event_time": st["journal"].get("last_event_time"), "error": st["journal"].get("error")}
         out["steps"] = {k: v["status"] for k, v in st.items()}
     except (OSError, ValueError, KeyError):
-        pass
+        out["status_stale"] = since is not None
     out["dist_origin_recorded"] = expected in recorded_origins()
     return out
 
@@ -193,21 +249,76 @@ def run(now: dt.datetime, dry_run: bool = False, cal: TC.Calendar | None = None)
         st = app_state()
         was_running = bool(st.get("running"))
         mode = st.get("frontend_mode") or "prod"
-        if was_running:
-            subprocess.run([str(LAUNCHER), "stop"], capture_output=True)
-        deadline_utc = dt.datetime.fromisoformat(d["deadline_ist"]).astimezone(dt.timezone.utc)
-        r = subprocess.run([str(LAUNCHER), "refresh", "--yes-contact-yahoo"], capture_output=True, text=True, env={**os.environ, "TR_ISSUE_DEADLINE_UTC": deadline_utc.isoformat(timespec="seconds")})
+        origin = d["expected_session"]
+        deadline_ist = dt.datetime.fromisoformat(d["deadline_ist"])
+        latest_start = dt.datetime.fromisoformat(d["latest_start_ist"])
+        deadline_utc = deadline_ist.astimezone(dt.timezone.utc)
+        attempt = attempts_logged(origin)                                 # restart-safe bound: attempts already made for this origin (an earlier process that died) count
+        entry["attempts"] = []
         finished = dt.datetime.now(IST)
-        entry.update(refresh_rc=r.returncode, finished_ist=finished.isoformat(timespec="minutes"), **journal_result(d["expected_session"]))
-        entry["finished_inside_window"] = finished < dt.datetime.fromisoformat(d["deadline_ist"])
-        entry["outcome"] = "RECORDED" if entry["dist_origin_recorded"] and entry["finished_inside_window"] else ("FAILED" if r.returncode != 0 else "NOT_RECORDED")
-        if was_running:
-            rs = subprocess.run([str(LAUNCHER), "start", "--detach", "--frontend", mode if mode in ("prod", "dev") else "prod"], capture_output=True, text=True)
-            entry["app_restarted"] = rs.returncode == 0
+        try:
+            _attempt_loop(entry, d, origin, deadline_ist, latest_start, deadline_utc, attempt, was_running, mode)
+        finally:                                                          # whatever happens (an exception, or SIGTERM turned into SystemExit by main()) the app is restarted
+            if was_running:
+                rs = subprocess.run([str(LAUNCHER), "start", "--detach", "--frontend", mode if mode in ("prod", "dev") else "prod"], capture_output=True, text=True)
+                entry["app_restarted"] = rs.returncode == 0
+        finished = dt.datetime.fromisoformat(entry["finished_ist"]) if entry.get("finished_ist") else dt.datetime.now(IST)
         append_log(entry)
-        if entry["outcome"] != "RECORDED":                                # the origin could not be recorded: it is accounted as missed once its window has closed (now, if the run ended past it)
-            account_missed(finished, cal, recorded_origins())
+        if entry.get("outcome") not in ("RECORDED", "RECORDED_ELSEWHERE"):    # the origin could not be recorded: it is accounted as missed once its window has closed (now, if the run ended past it)
+            account_missed(max(finished, dt.datetime.now(IST)), cal, recorded_origins())
         return entry
+
+
+def _attempt_loop(entry: dict, d: dict, origin: str, deadline_ist: dt.datetime, latest_start: dt.datetime, deadline_utc: dt.datetime, attempt: int, was_running: bool, mode: str) -> None:
+        while True:
+            if attempt >= MAX_ATTEMPTS:
+                entry["terminal"] = "RETRIES_EXHAUSTED"
+                entry.setdefault("outcome", "RETRIES_EXHAUSTED")
+                break
+            attempt += 1
+            started = dt.datetime.now(IST)
+            append_log({"kind": "ATTEMPT_STARTED", "origin": origin, "attempt": attempt, "started_ist": started.isoformat(timespec="minutes"), "pid": os.getpid()})
+            if was_running:
+                subprocess.run([str(LAUNCHER), "stop"], capture_output=True)
+            timeout = min(max(600.0, (deadline_ist - started).total_seconds() + 600.0), (RUN_BUDGET + dt.timedelta(minutes=30)).total_seconds())   # one hung attempt cannot use the whole window
+            timed_out = False
+            try:
+                r = subprocess.run([str(LAUNCHER), "refresh", "--yes-contact-yahoo"], capture_output=True, text=True, timeout=timeout,
+                                   env={**os.environ, "TR_ISSUE_DEADLINE_UTC": deadline_utc.isoformat(timespec="seconds")})
+            except subprocess.TimeoutExpired:
+                r, timed_out = types.SimpleNamespace(returncode=-9, stdout="", stderr="timeout"), True
+            finished = dt.datetime.now(IST)
+            res = {"refresh_rc": r.returncode, "finished_ist": finished.isoformat(timespec="minutes"), **journal_result(origin, since=started)}
+            if timed_out:
+                res["timed_out"] = True
+            res["finished_inside_window"] = finished < deadline_ist
+            res["outcome"] = "RECORDED" if res["dist_origin_recorded"] and res["finished_inside_window"] else ("FAILED" if r.returncode != 0 else "NOT_RECORDED")
+            entry.update(res)                                             # the last attempt's fields stay at the top level (same shape as before the retry existed)
+            att = {"kind": "REFRESH_ATTEMPT", "origin": origin, "attempt": attempt, "max_attempts": MAX_ATTEMPTS, "pid": os.getpid(), **{k: res.get(k) for k in ("refresh_rc", "finished_ist", "outcome", "steps", "journal_step")},
+                   "failure_class": failure_class(res, r)}
+            append_log(att)
+            entry["attempts"].append({k: att[k] for k in ("attempt", "outcome", "refresh_rc", "failure_class", "finished_ist")})
+            if res["outcome"] == "RECORDED":
+                break
+            if not retryable(res):
+                entry["terminal"] = "NOT_RETRYABLE"
+                break
+            nxt = finished + RETRY_DELAYS[min(attempt - 1, len(RETRY_DELAYS) - 1)]
+            if nxt >= latest_start:
+                entry["terminal"] = "DEADLINE"
+                break
+            if was_running:                                               # the app is usable while the job waits
+                subprocess.run([str(LAUNCHER), "start", "--detach", "--frontend", mode if mode in ("prod", "dev") else "prod"], capture_output=True, text=True)
+            append_log({"kind": "REFRESH_RETRY_SCHEDULED", "origin": origin, "after_attempt": attempt, "next_attempt_ist": nxt.isoformat(timespec="minutes"), "latest_start_ist": d["latest_start_ist"]})
+            wait_until(nxt)
+            now2 = dt.datetime.now(IST)
+            if origin in recorded_origins():                              # recorded by someone else meanwhile (a manual refresh): never a duplicate
+                entry["terminal"] = "RECORDED_ELSEWHERE"
+                entry["outcome"] = "RECORDED_ELSEWHERE"
+                break
+            if now2 >= latest_start:
+                entry["terminal"] = "DEADLINE"
+                break
 
 
 def main() -> int:
@@ -216,6 +327,8 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true", help="decide and log, never fetch or record")
     a = ap.parse_args()
     now = dt.datetime.fromisoformat(a.now) if a.now else dt.datetime.now(IST)
+    import signal
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))              # launchctl bootout / kill: run the finally blocks (app restart, lock release) before exiting
     out = run(now, dry_run=a.dry_run or bool(a.now))
     print(json.dumps(out, indent=1))
     return 0

@@ -33,3 +33,13 @@ Every family, its latest receipt, the result in its own units and sample, and wh
   - C1 used two ridges with their common parts included.
 - **A1 STACK (mean of predictions, MSE/L1 on raw y)** → **W3**, a residual absolute-loss tree with the timing removed and nested shrinkage. A1's trees put about 4 pp of market timing into every forecast.
 - **ENS_RANK_E1 (rank ensembles, IC objective)** → **W1**, which stacks the same scores against the **point loss**, not IC.
+
+
+**2 Dec 2026 additions** (full crosswalk incl. the 63 pre-25-Nov rows and execution dispositions: `../consolidation-20261202/experiment_crosswalk.json`):
+
+| Family | Receipt | Target | Sample | Result | Status | Reopen only if |
+|---|---|---|---|---|---|---|
+| Unified re-scoring of every saved prediction (CONSOLIDATION_20261202) | consolidation-20261202/CONSOLIDATION_20261202.md | rank IC / point MAE / top-20 on identical stock-dates | 407 exposed origins, 95,893 rows | all recorded headlines reproduced exactly; C 0.0620, STACK 0.0518, paired MDE 0.014-0.05; 12-1 momentum best executable top-20 (net 0.58 pp) | REPRODUCED (EXPLORATORY_HISTORICAL) | - |
+| Residual-information diagnosis (CONSOLIDATION_20261202) | consolidation-20261202/CONSOLIDATION_20261202.md | why increments are small | 407 exposed origins | point needs Pearson 0.137 vs 0.045 held; learned-model dimension 2.8; residual families add in quadrature (+0.005-0.009 hindsight); linear hindsight ceiling 0.052-0.068; C IC 0.093 least-liquid vs 0.025 most-liquid | DIAGNOSTIC | a new dense PIT stock-specific source |
+| Recency-weighted rank model (RECENCY_C_A1) | consolidation-20261202/CONSOLIDATION_20261202.md | H20 v2 rank IC vs C | 407 exposed origins | -0.0045 [-0.0187,+0.0072], upper 0.0053; placebo null | FUTILE (EXPLORATORY_HISTORICAL; protocol f850f1b9) | an ex-ante regime indicator with an economic rationale |
+| Scan download recovery + bounded scheduled retry (27 Nov failure) | consolidation-20261202/CONSOLIDATION_20261202.md | operations | fault injection + live run 2 Dec | mechanism reproduced; recovery and retry implemented, two review rounds, 18+2 mutants killed | IMPLEMENTED (first natural use Fri 4 Dec 2026) | - |

@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+"""One manual command for the weekly prospective emits that follow the scheduled Friday refresh (they are NOT scheduled: the owner's permission covers only the
+refresh LaunchAgent and its bounded retry). Runs, in the registered order, each in a fresh process:
+
+    range_iv_shadow.py emit -> range_iv_shadow.py score -> stack_fwd.py emit -> rev_fwd.py emit -> stack_fwd_v2.py emit
+
+Each tool keeps its own guards (stale inputs refused, duplicates refused, grade decided against the entry open); this wrapper changes no method, threshold or
+record. It only classifies each step's own JSON answer (WROTE / ALREADY / REFUSED / ERROR), refuses to start while the scheduled refresh holds its lock (the
+emits read the history store the refresh writes), and with --wait re-runs the chain at most MAX_ROUNDS times, POLL apart, while refused steps remain and the
+issuance deadline (next regular open minus 45 minutes, the scheduler's own window) has not passed. Every invocation appends one line to
+private-data/research/weekly-emits-log.ndjson.
+
+    weekly_emits.py run [--wait]      weekly_emits.py status"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import fcntl
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(ROOT / "tools/personal"))
+import trhome                                   # noqa: E402
+
+IST = ZoneInfo("Asia/Kolkata")
+PY = ROOT / "backend/.venv312/bin/python"
+TOOLS = ROOT / "tools/personal"
+RESEARCH = trhome.research()
+LOG = RESEARCH / "weekly-emits-log.ndjson"
+LOCK = RESEARCH / ".weekly-emits.lock"
+REFRESH_LOCK = RESEARCH / ".scheduled-refresh.lock"
+STEPS = (("range_iv_shadow.py", "emit"), ("range_iv_shadow.py", "score"), ("stack_fwd.py", "emit"), ("rev_fwd.py", "emit"), ("stack_fwd_v2.py", "emit"))
+STATUS = (("shadow_run.py", "status"), ("range_iv_shadow.py", "status"), ("stack_fwd.py", "status"), ("rev_fwd.py", "status"), ("stack_fwd_v2.py", "status"))
+MAX_ROUNDS = 8
+POLL = dt.timedelta(minutes=30)
+RETRYABLE_HINTS = ("STALE_INPUTS", "not yet published", "not yet", "EMPTY_ROSTER")
+
+
+def last_json(text: str) -> dict | None:
+    for line in reversed([l for l in text.splitlines() if l.strip()]):
+        try:
+            v = json.loads(line)
+            return v if isinstance(v, dict) else None
+        except ValueError:
+            continue
+    return None
+
+
+def classify(rc: int, out: dict | None, cmd: str) -> str:
+    if rc != 0 or out is None:
+        return "ERROR"
+    if cmd == "score":
+        return "WROTE" if out.get("scored", 0) else "NOTHING_DUE"                 # range_iv_shadow score returns {"scored": n}
+    if (out.get("records_written") or 0) > 0:
+        return "WROTE"
+    reason = str(out.get("reason", ""))
+    if "already issued" in reason:
+        return "ALREADY"
+    return "REFUSED"
+
+
+def retryable(step: dict) -> bool:
+    return step["class"] == "REFUSED" and any(h in str(step.get("reason", "")) for h in RETRYABLE_HINTS)
+
+
+def subprocess_runner(tool: str, cmd: str) -> tuple[int, str, str]:
+    r = subprocess.run([str(PY), str(TOOLS / tool), cmd], capture_output=True, text=True, cwd=str(ROOT))
+    return r.returncode, r.stdout, r.stderr
+
+
+def run_chain(runner=subprocess_runner) -> list[dict]:
+    out = []
+    for tool, cmd in STEPS:
+        rc, so, se = runner(tool, cmd)
+        j = last_json(so)
+        step = {"step": f"{tool} {cmd}", "rc": rc, "class": classify(rc, j, cmd), "reason": (j or {}).get("reason"), "origin": (j or {}).get("origin"),
+                "records_written": (j or {}).get("records_written"), "grade": (j or {}).get("grade")}
+        if step["class"] == "ERROR":
+            step["stderr_tail"] = se.strip().splitlines()[-3:] if se else []
+        out.append(step)
+    return out
+
+
+def deadline_for(now: dt.datetime) -> dt.datetime:
+    import scheduled_refresh as SR
+    cal = SR.load_calendar(refresh=False)
+    exp = cal.last_final_session(now.astimezone(IST))
+    return SR.window(exp, cal)["deadline"]
+
+
+def append_log(entry: dict, log: Path | None = None) -> None:
+    log = log or LOG
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with open(log, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(entry, sort_keys=True, default=str) + "\n")
+
+
+def _sleep(seconds: float) -> None:
+    import time
+    time.sleep(seconds)
+
+
+def refresh_running() -> bool:
+    if not REFRESH_LOCK.exists():
+        return False
+    with open(REFRESH_LOCK, "a") as fh:
+        try:
+            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(fh, fcntl.LOCK_UN)
+            return False
+        except OSError:
+            return True
+
+
+def run(wait: bool = False, runner=subprocess_runner, now_fn=lambda: dt.datetime.now(IST), deadline: dt.datetime | None = None) -> dict:
+    now = now_fn()
+    entry = {"kind": "WEEKLY_EMITS", "started_ist": now.isoformat(timespec="minutes"), "wait": wait, "pid": os.getpid(), "rounds": []}
+    if refresh_running():
+        entry.update(outcome="REFUSED_REFRESH_RUNNING", reason="the scheduled refresh holds its lock (it may be waiting to retry); the emits read the store it writes: run again after it ends")
+        append_log(entry)
+        return entry
+    RESEARCH.mkdir(parents=True, exist_ok=True)
+    with open(LOCK, "w") as lk:
+        try:
+            fcntl.flock(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            entry.update(outcome="REFUSED_CONCURRENT", reason="another weekly_emits run is in progress")
+            append_log(entry)
+            return entry
+        dl = deadline or deadline_for(now)
+        entry["deadline_ist"] = dl.isoformat(timespec="minutes")
+        for k in range(MAX_ROUNDS):
+            steps = run_chain(runner)
+            entry["rounds"].append({"round": k + 1, "at_ist": now_fn().isoformat(timespec="minutes"), "steps": steps})
+            pending = [s for s in steps if retryable(s)]
+            if any(s["class"] == "ERROR" for s in steps):
+                entry["outcome"] = "ERROR"
+                break
+            if not pending:
+                good = all(s["class"] in ("ALREADY", "NOTHING_DUE") or (s["class"] == "WROTE" and (s["grade"] in (None, "PROSPECTIVE") or s["step"].endswith(" score")))
+                           for s in steps)
+                refused = [s["step"] for s in steps if s["class"] == "REFUSED"]
+                late = [s["step"] for s in steps if s["class"] == "WROTE" and s["grade"] not in (None, "PROSPECTIVE") and not s["step"].endswith(" score")]
+                entry["outcome"] = "COMPLETE" if good else ("INCOMPLETE_REFUSED_NOT_RETRYABLE" if refused else "INCOMPLETE_NOT_PROSPECTIVE")
+                if refused or late:
+                    entry["attention"] = {"refused_not_retryable": refused, "written_not_prospective": late}
+                break
+            nxt = now_fn() + POLL
+            if not wait or nxt >= dl:
+                entry["outcome"] = "INCOMPLETE_REFUSED" if not wait else "INCOMPLETE_DEADLINE"
+                break
+            while now_fn() < nxt:
+                _sleep(min(60.0, (nxt - now_fn()).total_seconds()))
+        else:
+            entry["outcome"] = "INCOMPLETE_ROUNDS_EXHAUSTED"
+        entry["final"] = {s["step"]: s["class"] for s in entry["rounds"][-1]["steps"]}
+    append_log(entry)
+    return entry
+
+
+def status(runner=subprocess_runner) -> dict:
+    out = {}
+    for tool, cmd in STATUS:
+        rc, so, _ = runner(tool, cmd)
+        try:
+            out[tool] = json.loads(so)
+        except ValueError:
+            out[tool] = last_json(so) or {"rc": rc}
+    return out
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("cmd", choices=("run", "status"))
+    ap.add_argument("--wait", action="store_true", help="re-run refused steps every 30 minutes until the issuance deadline (bounded)")
+    a = ap.parse_args()
+    out = run(wait=a.wait) if a.cmd == "run" else status()
+    print(json.dumps(out, indent=1, default=str))
+    return 0 if a.cmd == "status" or out.get("outcome") == "COMPLETE" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

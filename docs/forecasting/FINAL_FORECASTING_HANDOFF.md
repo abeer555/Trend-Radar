@@ -550,6 +550,26 @@ Evidence: `private-data/research/confirm-repair-20261123/` (scripts, outputs, re
 - **Unchanged:** contracts, journals, scheduler and product.
 - **Next:** stop until the natural Friday run.
 
+**Checkpoint 2 Dec 2026 (consolidation directive; receipt `consolidation-20261202/CONSOLIDATION_20261202.md`).**
+
+**Operations:** the 27 Nov failure mechanism was reproduced. The frozen fetcher upserts NaN closes over valid rows, its own retry covers only empty tickers, and a NaN row dated today counts as fresh.
+- **Bounded recovery:** `scan_recovery.py`, outside the pinned digest.
+- **Bounded scheduled retry:** at most 5 attempts per origin, before the latest start; 95% guard unchanged.
+- **Manual chain:** `weekly_emits.py run --wait`.
+- **Reviews:** two rounds of independent ops review; FAIL, then PASS_WITH_RESIDUALS, with every mandatory finding fixed and mutation-tested.
+- **Next issuance:** Fri 4 Dec 2026, 18:30 IST (latest start Mon 7 Dec 06:30). After RECORDED, run `weekly_emits.py run --wait` before Mon 09:15.
+
+**Research:**
+- Every saved prediction was re-scored on identical keys, and every recorded headline reproduced exactly.
+- **Diagnosis:** the point target is information-bound (needs Pearson 0.137 vs 0.045 held); new families add in quadrature; the paired MDE of 0.014–0.05 exceeds the 0.010 margin for most comparisons; the ranking signal sits in illiquid names; 12-1 momentum has the best executable top-20.
+- **One new mechanism, RECENCY_C_A1:** protocol `f850f1b9…`, FUTILE, −0.0045 [−0.0187, +0.0072].
+- **Unchanged:** no promotion and no new registration. C stays the exploratory ranking challenger; a paired prospective test is infeasible (MDE ~0.029).
+
+**Queue:**
+- (a) Owner: authorise automatic emits after a RECORDED refresh, and/or a Saturday wake slot.
+- (b) Owner: the 181 issuer-period re-fetch (PRECISION A1) remains an owner decision.
+- (c) Next research step: only a new dense point-in-time stock-specific source justifies a new study.
+
 ## 26. Addendum, 24 Nov 2026 (owner implementation mandate: audit findings I01–I16)
 
 The full receipt is `docs/forecasting/final-plan/IMPLEMENTATION_RECEIPT_20261124.md`. It covers dispositions, the fixture map, the end-to-end proof, the final gates and the verdict.

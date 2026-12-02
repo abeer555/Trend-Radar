@@ -7,7 +7,11 @@ What it does, exactly: runs the original v1 scanner ONCE (backend/app/scanner.py
 prices and fundamentals from Yahoo Finance through the `yfinance` library (hosts such as query1/query2.finance.yahoo.com), computes the scores, and exports JSON.
 EVERYTHING it writes goes to <home>/private-data/fresh-scan (mode 0700): a private fixture ops root with the SQLite file, and the export folder. It never writes into the repository (STATIC_EXPORT_DIR is redirected;
 the tracked frontend/public/data is not touched), never schedules anything, never sends anything anywhere, and never runs unless the flag above is given.
-Yahoo's terms for this use are UNDOCUMENTED; running it is the owner's own decision for personal local viewing. Nothing else here calls the network."""
+Yahoo's terms for this use are UNDOCUMENTED; running it is the owner's own decision for personal local viewing. Nothing else here calls the network.
+Bounded recovery (2 Dec 2026, after the 27 Nov failure; tools/personal/scan_recovery.py): between the frozen download and the frozen scoring, rows without a usable
+close are purged, truncated/missing tickers are re-fetched in small batches (bounded rounds and requests, a worse response never stored), and a provider whose
+benchmark session is not final ends the run with exit 3 and nothing scored. The frozen fetcher, scanner and the 95% publish guard are unchanged; a receipt is
+written to <home>/private-data/fresh-scan/recovery/."""
 import argparse
 import os
 import subprocess
@@ -52,6 +56,12 @@ def main() -> int:
             "cfg = C.initialize_fixture(out / 'ops-root')\n"
             "os.environ.update(TR_OPS_AUTH_MODE='DISPOSABLE_FIXTURE', TR_OPS_FIXTURE_MODE='1', TR_OPS_ROOT=str(cfg.root), TR_OPS_FIXTURE_CAPABILITY=cfg.capability, SQLITE_DB_PATH=str(cfg.root / 'scan.sqlite'))\n"
             "logging.basicConfig(level=logging.INFO, format='%(message)s')\n"
+            "import scan_recovery as REC\n"
+            "rec = REC.prepare(out / 'recovery')\n"
+            "print('RECOVERY', rec['status'], 'before', rec['before_counts'], 'after', rec['after_counts'], 'requests', rec['requests'], 'unrecovered', rec.get('unrecovered', [])[:12])\n"
+            "if rec['status'] in ('PROVIDER_NOT_FINAL', 'PROVIDER_DEGRADED'):\n"
+            "    print('NOT SCORED:', rec['reason']); sys.exit(3)\n"
+            "REC.disable_downloads()\n"
             "from app.scanner import run_full_scan\n"
             "r = run_full_scan(); print('SCAN RESULT', r)\n"
             "if r.get('scanned', 0) <= 0: sys.exit(1)\n"
@@ -61,7 +71,14 @@ def main() -> int:
             "print('PUBLISHED', result.scan_run_id, SWK.report_line(report, result))\n")
     env.pop("SQLITE_DB_PATH", None)
     r = subprocess.run([str(BACKEND / ".venv312" / "bin" / "python"), "-c", code, str(BACKEND), str(REPO / "tools" / "personal"), str(out), str(home)], cwd=BACKEND, env={**env, "PYTHONPATH": str(BACKEND)})
+    if r.returncode == 3:
+        print("The provider's prices are not final or are degraded across the universe (see the recovery receipt); nothing was scored and the previously published generation is unchanged.", file=sys.stderr)
+        return 3
     if r.returncode != 0:
+        # the scanner writes a 'completed' export BEFORE the 95% publish guard runs: an unpublished scan must not leave that status for refresh_all.step_prices to accept
+        st = out / "export" / "status.json"
+        if st.exists():
+            st.replace(out / "export" / "status.unpublished.json")
         print("The scan or its publication did not complete; the previously published generation is unchanged.", file=sys.stderr)
         return 1
     print("Scan finished and published as a new verified generation.")

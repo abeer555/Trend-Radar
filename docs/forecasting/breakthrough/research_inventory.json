@@ -1,6 +1,6 @@
 {
  "schema": "TR_RESEARCH_INVENTORY_V2",
- "as_of": "2026-12-02T01:45+05:30",
+ "as_of": "2026-12-02T03:00+05:30",
  "rows": [
   {
    "family": "Matured median vs zero",
@@ -379,7 +379,43 @@
    "result": "A 0.689, C 0.749 [0.740,0.770]; 1-3 unresolved picks",
    "status": "FIX APPLIED (immaterial)",
    "reopen_condition": "none"
+  },
+  {
+   "family": "Unified re-scoring of every saved prediction (CONSOLIDATION_20261202)",
+   "receipt": "consolidation-20261202/CONSOLIDATION_20261202.md",
+   "target": "rank IC / point MAE / top-20 on identical stock-dates",
+   "sample": "407 exposed origins, 95,893 rows",
+   "result": "all recorded headlines reproduced exactly; C 0.0620, STACK 0.0518, paired MDE 0.014-0.05; 12-1 momentum best executable top-20 (net 0.58 pp)",
+   "status": "REPRODUCED (EXPLORATORY_HISTORICAL)",
+   "reopen_condition": "-"
+  },
+  {
+   "family": "Residual-information diagnosis (CONSOLIDATION_20261202)",
+   "receipt": "consolidation-20261202/CONSOLIDATION_20261202.md",
+   "target": "why increments are small",
+   "sample": "407 exposed origins",
+   "result": "point needs Pearson 0.137 vs 0.045 held; learned-model dimension 2.8; residual families add in quadrature (+0.005-0.009 hindsight); linear hindsight ceiling 0.052-0.068; C IC 0.093 least-liquid vs 0.025 most-liquid",
+   "status": "DIAGNOSTIC",
+   "reopen_condition": "a new dense PIT stock-specific source"
+  },
+  {
+   "family": "Recency-weighted rank model (RECENCY_C_A1)",
+   "receipt": "consolidation-20261202/CONSOLIDATION_20261202.md",
+   "target": "H20 v2 rank IC vs C",
+   "sample": "407 exposed origins",
+   "result": "-0.0045 [-0.0187,+0.0072], upper 0.0053; placebo null",
+   "status": "FUTILE (EXPLORATORY_HISTORICAL; protocol f850f1b9)",
+   "reopen_condition": "an ex-ante regime indicator with an economic rationale"
+  },
+  {
+   "family": "Scan download recovery + bounded scheduled retry (27 Nov failure)",
+   "receipt": "consolidation-20261202/CONSOLIDATION_20261202.md",
+   "target": "operations",
+   "sample": "fault injection + live run 2 Dec",
+   "result": "mechanism reproduced; recovery and retry implemented, two review rounds, 18+2 mutants killed",
+   "status": "IMPLEMENTED (first natural use Fri 4 Dec 2026)",
+   "reopen_condition": "-"
   }
  ],
- "version_note": "v1 (19 families, cycle 1) is preserved as research_inventory_v1_cycle1_20261125.json; v2 adds SLB_A1 and the rating census (21 rows); 22nd row SLB_FEE_A1 added in the evening continuation"
+ "version_note": "v1 (19 families, cycle 1) is preserved as research_inventory_v1_cycle1_20261125.json; v2 adds SLB_A1 and the rating census (21 rows); 22nd row SLB_FEE_A1 added in the evening continuation; 2 Dec 2026 consolidation adds 4 rows (re-scoring, diagnosis, RECENCY_C_A1, operations); the full 107-row crosswalk with execution dispositions is consolidation-20261202/experiment_crosswalk.json"
 }

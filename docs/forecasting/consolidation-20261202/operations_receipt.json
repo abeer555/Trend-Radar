@@ -1,0 +1,55 @@
+{
+ "kind": "OPERATIONS_RECEIPT",
+ "written_ist": "2026-12-02T02:24+05:30",
+ "next_weekly_origin": "2026-12-04",
+ "decision_at_fri_18_30": "RUN",
+ "entry_open_ist": "2026-12-07T09:15+05:30",
+ "deadline_ist": "2026-12-07T08:30+05:30",
+ "latest_start_ist": "2026-12-07T06:30+05:30",
+ "max_attempts": 5,
+ "retry_delays": [
+  "0:30:00",
+  "2:00:00",
+  "6:00:00",
+  "12:00:00"
+ ],
+ "illustrative_schedule_if_every_attempt_fails": [
+  {
+   "attempt": 1,
+   "start_ist": "2026-12-04T18:30+05:30",
+   "finish_assumed_ist": "2026-12-04T18:50+05:30"
+  },
+  {
+   "attempt": 2,
+   "start_ist": "2026-12-04T19:20+05:30",
+   "finish_assumed_ist": "2026-12-04T19:40+05:30"
+  },
+  {
+   "attempt": 3,
+   "start_ist": "2026-12-04T21:40+05:30",
+   "finish_assumed_ist": "2026-12-04T22:00+05:30"
+  },
+  {
+   "attempt": 4,
+   "start_ist": "2026-12-05T04:00+05:30",
+   "finish_assumed_ist": "2026-12-05T04:20+05:30"
+  },
+  {
+   "attempt": 5,
+   "start_ist": "2026-12-05T16:20+05:30",
+   "finish_assumed_ist": "2026-12-05T16:40+05:30"
+  }
+ ],
+ "launch_agent": "com.trendradar.weekly-refresh unchanged (Fri 18:30 IST, caffeinate -i, calls scheduled_refresh.py by path)",
+ "guard": "95% scored publish guard unchanged (stocks_workspace.publish min_scored_fraction=0.95)",
+ "frozen_digest_unchanged": "app.quant.methods.current_source_hash() == LEGACY_SOURCE_SHA256 (checked by the ops reviewer and test_scan_recovery)",
+ "live_exercise": {
+  "when_ist": "2026-12-02T01:52",
+  "result": "PROVIDER_NOT_FINAL: ^NSEI had no valid 1 Dec close; 0 recovery requests; nothing scored; previous generation kept; receipt fresh-scan/recovery/recovery-20261201T202212Z.json"
+ },
+ "manual_after_refresh": "backend/.venv312/bin/python tools/personal/weekly_emits.py run --wait   (after the refresh is RECORDED; exits 0 only when every emit is PROSPECTIVE or already issued)",
+ "isolated_authorisations_needed": [
+  "run weekly_emits automatically after a RECORDED refresh (adding emits to the scheduled job was previously denied)",
+  "an extra LaunchAgent wake slot (e.g. Sat 10:00 IST) so a refresh killed by a reboot is retried inside the window"
+ ]
+}

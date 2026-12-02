@@ -1,0 +1,372 @@
+{
+ "ALL_RIDGE": {
+  "gross": {
+   "ci95": [
+    0.23795889005437493,
+    1.2990829514320656
+   ],
+   "effective_n": 147.00348501799903,
+   "mean": 0.7579186580702238,
+   "n_origins": 407,
+   "one_sided_95_lower": 0.31440538528552087,
+   "one_sided_95_upper": 1.2145784927550642,
+   "p_conservative_vs_h0": 0.019757739023453805
+  },
+  "net_BASE": {
+   "ci95": [
+    -0.1875903099456251,
+    0.873533751432066
+   ],
+   "effective_n": 147.00348501799897,
+   "mean": 0.3323694580702237,
+   "n_origins": 407,
+   "one_sided_95_lower": -0.11114381471447912,
+   "one_sided_95_upper": 0.7890292927550642,
+   "p_conservative_vs_h0": 0.15265879177905242
+  },
+  "net_CONSERVATIVE": {
+   "ci95": [
+    -0.48759030994562513,
+    0.5735337514320659
+   ],
+   "effective_n": 147.003485017999,
+   "mean": 0.03236945807022368,
+   "n_origins": 407,
+   "one_sided_95_lower": -0.4111438147144792,
+   "one_sided_95_upper": 0.4890292927550641,
+   "p_conservative_vs_h0": 0.4594941477394652
+  },
+  "net_liquidity_aware": {
+   "ci95": [
+    -0.28695138228496125,
+    0.7567338706676072
+   ],
+   "effective_n": 150.5296067731064,
+   "mean": 0.2278485735493392,
+   "n_origins": 407,
+   "one_sided_95_lower": -0.20573517367625196,
+   "one_sided_95_upper": 0.6753643449631227,
+   "p_conservative_vs_h0": 0.23204722423649085
+  },
+  "share_of_picks_in_lowest_liquidity_tercile": 0.42948402948402953,
+  "weekly_name_turnover": 0.2717980295566502
+ },
+ "C": {
+  "gross": {
+   "ci95": [
+    0.3416421449736855,
+    1.265425207508299
+   ],
+   "effective_n": 150.89877152673662,
+   "mean": 0.749099394569104,
+   "n_origins": 407,
+   "one_sided_95_lower": 0.4060564805123046,
+   "one_sided_95_upper": 1.1948115140138074,
+   "p_conservative_vs_h0": 0.029354969997892638
+  },
+  "net_BASE": {
+   "ci95": [
+    -0.08390705502631453,
+    0.839876007508299
+   ],
+   "effective_n": 150.89877152673662,
+   "mean": 0.3235501945691041,
+   "n_origins": 407,
+   "one_sided_95_lower": -0.019492719487695483,
+   "one_sided_95_upper": 0.7692623140138075,
+   "p_conservative_vs_h0": 0.1821081841237445
+  },
+  "net_CONSERVATIVE": {
+   "ci95": [
+    -0.3839070550263146,
+    0.5398760075082989
+   ],
+   "effective_n": 150.89877152673662,
+   "mean": 0.023550194569104,
+   "n_origins": 407,
+   "one_sided_95_lower": -0.31949271948769564,
+   "one_sided_95_upper": 0.46926231401380736,
+   "p_conservative_vs_h0": 0.5656229180546303
+  },
+  "net_liquidity_aware": {
+   "ci95": [
+    -0.15799504992646782,
+    0.7668913022560213
+   ],
+   "effective_n": 152.41526256862826,
+   "mean": 0.2507860668049764,
+   "n_origins": 407,
+   "one_sided_95_lower": -0.08474774945818381,
+   "one_sided_95_upper": 0.6950350958696656,
+   "p_conservative_vs_h0": 0.23573925261571607
+  },
+  "share_of_picks_in_lowest_liquidity_tercile": 0.34938574938574934,
+  "weekly_name_turnover": 0.49261083743842365
+ },
+ "F_mom12_1": {
+  "gross": {
+   "ci95": [
+    0.3314176017004296,
+    1.6750130696494008
+   ],
+   "effective_n": 148.02320544182925,
+   "mean": 1.0017328862698824,
+   "n_origins": 407,
+   "one_sided_95_lower": 0.4406714853241413,
+   "one_sided_95_upper": 1.5897765535867046,
+   "p_conservative_vs_h0": 0.006786956678303379
+  },
+  "net_BASE": {
+   "ci95": [
+    -0.09413159829957037,
+    1.249463869649401
+   ],
+   "effective_n": 148.02320544182925,
+   "mean": 0.5761836862698827,
+   "n_origins": 407,
+   "one_sided_95_lower": 0.015122285324141324,
+   "one_sided_95_upper": 1.1642273535867045,
+   "p_conservative_vs_h0": 0.05502097963903994
+  },
+  "net_CONSERVATIVE": {
+   "ci95": [
+    -0.3941315982995705,
+    0.9494638696494007
+   ],
+   "effective_n": 148.02320544182925,
+   "mean": 0.27618368626988254,
+   "n_origins": 407,
+   "one_sided_95_lower": -0.28487771467585876,
+   "one_sided_95_upper": 0.8642273535867044,
+   "p_conservative_vs_h0": 0.23451032644903397
+  },
+  "net_liquidity_aware": {
+   "ci95": [
+    -0.17836999587036972,
+    1.1584427851895247
+   ],
+   "effective_n": 148.36545668871977,
+   "mean": 0.490581720667917,
+   "n_origins": 407,
+   "one_sided_95_lower": -0.07352149463412468,
+   "one_sided_95_upper": 1.073668991289412,
+   "p_conservative_vs_h0": 0.08437719370230877
+  },
+  "share_of_picks_in_lowest_liquidity_tercile": 0.3839066339066338,
+  "weekly_name_turnover": 0.15098522167487685
+ },
+ "F_mom63": {
+  "gross": {
+   "ci95": [
+    -0.3662738517291371,
+    1.3292676994761439
+   ],
+   "effective_n": 103.50050992845011,
+   "mean": 0.4316857343193282,
+   "n_origins": 407,
+   "one_sided_95_lower": -0.26163641515588926,
+   "one_sided_95_upper": 1.1861821371977659,
+   "p_conservative_vs_h0": 0.2410984776414345
+  },
+  "net_BASE": {
+   "ci95": [
+    -0.7918230517291371,
+    0.9037184994761439
+   ],
+   "effective_n": 103.50050992845011,
+   "mean": 0.0061365343193283935,
+   "n_origins": 407,
+   "one_sided_95_lower": -0.6871856151558894,
+   "one_sided_95_upper": 0.7606329371977659,
+   "p_conservative_vs_h0": 0.494455965635355
+  },
+  "net_CONSERVATIVE": {
+   "ci95": [
+    -1.0918230517291372,
+    0.603718499476144
+   ],
+   "effective_n": 103.50050992845013,
+   "mean": -0.2938634656806718,
+   "n_origins": 407,
+   "one_sided_95_lower": -0.9871856151558893,
+   "one_sided_95_upper": 0.46063293719776593,
+   "p_conservative_vs_h0": 0.799101498889964
+  },
+  "net_liquidity_aware": {
+   "ci95": [
+    -0.8905552985223879,
+    0.8196733961407969
+   ],
+   "effective_n": 102.82608997914643,
+   "mean": -0.08590277771998377,
+   "n_origins": 407,
+   "one_sided_95_lower": -0.7833655559235666,
+   "one_sided_95_upper": 0.6705250338811705,
+   "p_conservative_vs_h0": 0.5967210604268
+  },
+  "share_of_picks_in_lowest_liquidity_tercile": 0.40724815724815727,
+  "weekly_name_turnover": 0.25948275862068965
+ },
+ "RANK_STACK": {
+  "gross": {
+   "ci95": [
+    0.048249548592765416,
+    1.044210256169937
+   ],
+   "effective_n": 130.01535914769295,
+   "mean": 0.5310423090077281,
+   "n_origins": 407,
+   "one_sided_95_lower": 0.11415770452376063,
+   "one_sided_95_upper": 0.961629517356147,
+   "p_conservative_vs_h0": 0.05469001597403439
+  },
+  "net_BASE": {
+   "ci95": [
+    -0.3772996514072345,
+    0.6186610561699368
+   ],
+   "effective_n": 130.01535914769295,
+   "mean": 0.10549310900772814,
+   "n_origins": 407,
+   "one_sided_95_lower": -0.3113914954762394,
+   "one_sided_95_upper": 0.5360803173561471,
+   "p_conservative_vs_h0": 0.36565609325112314
+  },
+  "net_CONSERVATIVE": {
+   "ci95": [
+    -0.6772996514072349,
+    0.31866105616993673
+   ],
+   "effective_n": 130.01535914769292,
+   "mean": -0.19450689099227192,
+   "n_origins": 407,
+   "one_sided_95_lower": -0.6113914954762396,
+   "one_sided_95_upper": 0.23608031735614696,
+   "p_conservative_vs_h0": 0.806965500688807
+  },
+  "net_liquidity_aware": {
+   "ci95": [
+    -0.4333519293738896,
+    0.5458804770752284
+   ],
+   "effective_n": 133.73288398554286,
+   "mean": 0.03809753161215066,
+   "n_origins": 407,
+   "one_sided_95_lower": -0.37013065784976545,
+   "one_sided_95_upper": 0.4602621136271486,
+   "p_conservative_vs_h0": 0.4603597601598934
+  },
+  "share_of_picks_in_lowest_liquidity_tercile": 0.3367321867321867,
+  "weekly_name_turnover": 0.43706896551724134
+ },
+ "STACK": {
+  "gross": {
+   "ci95": [
+    0.24596261808301312,
+    1.3763812241412967
+   ],
+   "effective_n": 114.58153606711171,
+   "mean": 0.688703249620498,
+   "n_origins": 407,
+   "one_sided_95_lower": 0.31115429206309103,
+   "one_sided_95_upper": 1.2547898342456982,
+   "p_conservative_vs_h0": 0.05220752270018734
+  },
+  "net_BASE": {
+   "ci95": [
+    -0.17958658191698687,
+    0.9508320241412967
+   ],
+   "effective_n": 114.58153606711171,
+   "mean": 0.26315404962049793,
+   "n_origins": 407,
+   "one_sided_95_lower": -0.11439490793690897,
+   "one_sided_95_upper": 0.8292406342456986,
+   "p_conservative_vs_h0": 0.25075823382736895
+  },
+  "net_CONSERVATIVE": {
+   "ci95": [
+    -0.47958658191698694,
+    0.6508320241412965
+   ],
+   "effective_n": 114.58153606711168,
+   "mean": -0.03684595037950222,
+   "n_origins": 407,
+   "one_sided_95_lower": -0.41439490793690914,
+   "one_sided_95_upper": 0.5292406342456983,
+   "p_conservative_vs_h0": 0.6295802798134577
+  },
+  "net_liquidity_aware": {
+   "ci95": [
+    -0.24966966435327553,
+    0.8745637969806128
+   ],
+   "effective_n": 115.6267952525845,
+   "mean": 0.18951768598413424,
+   "n_origins": 407,
+   "one_sided_95_lower": -0.18927226905808947,
+   "one_sided_95_upper": 0.7567605776043067,
+   "p_conservative_vs_h0": 0.31089563936950715
+  },
+  "share_of_picks_in_lowest_liquidity_tercile": 0.3528255528255529,
+  "weekly_name_turnover": 0.5600985221674877
+ },
+ "TRADE_C": {
+  "gross": {
+   "ci95": [
+    0.2758995284400378,
+    1.2348435155912794
+   ],
+   "effective_n": 156.02864612852,
+   "mean": 0.7120675799272514,
+   "n_origins": 407,
+   "one_sided_95_lower": 0.3587793576917066,
+   "one_sided_95_upper": 1.1470620593940384,
+   "p_conservative_vs_h0": 0.028550956005307042
+  },
+  "net_BASE": {
+   "ci95": [
+    -0.1496496715599622,
+    0.8092943155912793
+   ],
+   "effective_n": 156.02864612852,
+   "mean": 0.28651837992725143,
+   "n_origins": 407,
+   "one_sided_95_lower": -0.06676984230829346,
+   "one_sided_95_upper": 0.7215128593940383,
+   "p_conservative_vs_h0": 0.19626852977434986
+  },
+  "net_CONSERVATIVE": {
+   "ci95": [
+    -0.4496496715599623,
+    0.5092943155912794
+   ],
+   "effective_n": 156.02864612852002,
+   "mean": -0.013481620072748621,
+   "n_origins": 407,
+   "one_sided_95_lower": -0.3667698423082935,
+   "one_sided_95_upper": 0.4215128593940381,
+   "p_conservative_vs_h0": 0.5829447035309794
+  },
+  "net_liquidity_aware": {
+   "ci95": [
+    -0.21770226304420204,
+    0.7299060979861876
+   ],
+   "effective_n": 158.62102738814073,
+   "mean": 0.211125259534131,
+   "n_origins": 407,
+   "one_sided_95_lower": -0.13885333669786315,
+   "one_sided_95_upper": 0.6454498952262456,
+   "p_conservative_vs_h0": 0.2589893687386301
+  },
+  "share_of_picks_in_lowest_liquidity_tercile": 0.35565110565110564,
+  "weekly_name_turnover": 0.5019704433497536
+ },
+ "convention": "one round trip per weekly tranche held 20 sessions; excess over the issued cross-section mean (long-only, unhedged)",
+ "round_trip_pct": {
+  "BASE": 0.4255492,
+  "CONSERVATIVE": 0.7255492000000001,
+  "OPTIMISTIC": 0.32554920000000004
+ }
+}
