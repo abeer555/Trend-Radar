@@ -38,6 +38,19 @@ def universe() -> list[tuple[str, str]]:
     return out
 
 
+def configured_universe() -> list[tuple[str, str]]:
+    """the configured universe (independent of which stocks the last scan managed to score) plus every symbol already in the store (2 Dec 2026: the scan-export
+    universe silently dropped the 25 names of a truncated provider batch from every later history refresh)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "backend"))
+    from app.data.universe import load_universe
+    from app.scans.accounting import is_placeholder
+    out = {s.ticker: (s.sector or "UNKNOWN") for s in load_universe() if not is_placeholder(getattr(s, "name", None), getattr(s, "isin", None))}
+    store = BASE / "history-max"
+    for f in sorted(store.glob("*.NS.csv.gz")):
+        out.setdefault(f.name[:-7], "UNKNOWN")
+    return sorted(out.items())
+
+
 def probe_sample(u, n=16, seed=20261119):
     """Seeded, sector-stratified, fixed BEFORE any retrieval: round-robin over sectors in a seeded order."""
     rng = random.Random(seed)
@@ -113,12 +126,17 @@ def main() -> int:
     ap.add_argument("--mode", choices=("probe", "backfill"), required=True)
     ap.add_argument("--out", type=Path, default=BASE / "history-max")
     ap.add_argument("--refresh", action="store_true", help="re-fetch every symbol in full (adjusted history can shift after dividends/splits, so a partial append would mix conventions); later manifest lines supersede earlier ones")
+    ap.add_argument("--universe", choices=("scan-export", "configured"), default="scan-export",
+                    help="scan-export (legacy): stocks present in the latest scan export, i.e. only those the last scan SCORED (a failed scan shrinks it); "
+                         "configured: the configured universe (backend/data/nifty500.csv, placeholders excluded) plus every symbol already held in the store")
     a = ap.parse_args()
-    u = universe()
+    u = universe() if a.universe == "scan-export" else configured_universe()
     syms = probe_sample(u) if a.mode == "probe" else ["^NSEI", "^CRSLDX"] + [t for t, _ in u]      # price indices as benchmark PROXIES (no TRI is available from this source)
     print("symbols:", len(syms), "first few:", syms[:6])
     if not a.out.resolve().is_relative_to(BASE.resolve()):
         raise SystemExit("--out must be inside the private research directory")
+    if a.out.is_symlink() or a.out.resolve().is_relative_to((BASE / "history-generations").resolve()):
+        raise SystemExit("--out is a published history generation (immutable): use tools/personal/history_generation.py refresh, or a staging directory")
     print(json.dumps(run(syms, a.out, refresh=a.refresh), indent=1))
     return 0
 

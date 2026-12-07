@@ -79,6 +79,50 @@ def retryable(res: dict) -> bool:
     return failure_class(res) in ("PROVIDER_NOT_FINAL_OR_DEGRADED", "PRICES", "HISTORY", "STATUS_NOT_WRITTEN", "TIMEOUT")
 
 
+def _refresh(argv: list[str], env: dict, timeout: float):
+    """the refresh in its own process group (procgroup.run_group): a timeout or a SIGTERM of this job terminates every descendant."""
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        raise RuntimeError("refusing the REAL refresh inside a test: patch scheduled_refresh._refresh")          # fail closed (2 Dec 2026 incident)
+    import procgroup
+    rc, out, err, timed_out = procgroup.run_group(argv, timeout, env=env)
+    return types.SimpleNamespace(returncode=rc, stdout=out, stderr=err, timed_out=timed_out)
+
+
+def _run_emits(timeout: float) -> int:
+    """the existing weekly emit chain (weekly_emits.py run --wait) as its own process group; returns its exit code (0 = every emit PROSPECTIVE or already issued)."""
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        raise RuntimeError("refusing the REAL weekly emits inside a test: patch scheduled_refresh._run_emits")
+    import procgroup
+    rc, _, _, _ = procgroup.run_group([str(PY), str(ROOT / "tools/personal/weekly_emits.py"), "run", "--wait"], timeout, cwd=str(ROOT))
+    return rc
+
+
+EMIT_TIMEOUT_SLACK = dt.timedelta(minutes=60)
+
+
+def emit_stage(origin: str, cal, now: dt.datetime) -> dict:
+    """after the refresh (whatever its outcome) or on a later wake: run the emit chain if any of the four emit studies is still PENDING for this origin and its
+    window is open. State is read from the studies' own journals before and after (never from a receipt)."""
+    import weekly_emits as WE
+    import weekly_state as WS
+    o = dt.date.fromisoformat(origin)
+    before = WS.state(o, now=now, research=RESEARCH, cal=cal)
+    out = {"kind": "WEEKLY_STATE", "origin": origin, "before": {k: v["state"] for k, v in before["studies"].items()}}
+    latest = cal.open_after(o) - WE.EMIT_LATEST_START_BEFORE_OPEN
+    if not before["emits_pending"]:
+        out["emit_stage"] = "NOTHING_PENDING"
+    elif now >= latest:
+        out["emit_stage"] = "WINDOW_CLOSED"
+    else:
+        out["emits_rc"] = _run_emits((latest - now + EMIT_TIMEOUT_SLACK).total_seconds())
+        out["emit_stage"] = "RAN"
+    after = WS.state(o, now=dt.datetime.now(IST), research=RESEARCH, cal=cal)
+    out["after"] = {k: v["state"] for k, v in after["studies"].items()}
+    out["all_prospective"] = after["all_prospective"]
+    append_log(out)
+    return out
+
+
 def _sleep(seconds: float) -> None:
     import time
     time.sleep(seconds)
@@ -95,7 +139,7 @@ def wait_until(target: dt.datetime) -> None:
 
 def load_calendar(refresh: bool = False) -> TC.Calendar:
     """the stored exchange calendar (refreshed first when asked; a failed refresh keeps the stored one); the weekday rule when none exists."""
-    if refresh:
+    if refresh and not os.environ.get("PYTEST_CURRENT_TEST"):              # never the network inside a test
         try:
             import nse_calendar_sync as CS
             CS.run()
@@ -235,6 +279,9 @@ def run(now: dt.datetime, dry_run: bool = False, cal: TC.Calendar | None = None)
         append_log(entry)
         if not dry_run:
             entry["origins_accounted_missed"] = [m["origin"] for m in account_missed(now, cal, rec)]
+            if d.get("week_origin") == d.get("expected_session") and ((d["decision"] == "SKIP" and d["expected_session"] in rec) or d["decision"] == "MISSED"):
+                # DIST already recorded (SKIP), or DIST's own window closed (MISSED, e.g. a Monday 06:30-08:35 wake): the emit studies' windows may still be open
+                entry["weekly"] = emit_stage(d["expected_session"], cal, now)
         return entry
     RESEARCH.mkdir(parents=True, exist_ok=True)
     with open(LOCK, "w") as lk:
@@ -259,6 +306,8 @@ def run(now: dt.datetime, dry_run: bool = False, cal: TC.Calendar | None = None)
         try:
             _attempt_loop(entry, d, origin, deadline_ist, latest_start, deadline_utc, attempt, was_running, mode)
         finally:                                                          # whatever happens (an exception, or SIGTERM turned into SystemExit by main()) the app is restarted
+            import procgroup
+            procgroup.kill_all()                                          # no refresh descendant survives the job
             if was_running:
                 rs = subprocess.run([str(LAUNCHER), "start", "--detach", "--frontend", mode if mode in ("prod", "dev") else "prod"], capture_output=True, text=True)
                 entry["app_restarted"] = rs.returncode == 0
@@ -266,7 +315,9 @@ def run(now: dt.datetime, dry_run: bool = False, cal: TC.Calendar | None = None)
         append_log(entry)
         if entry.get("outcome") not in ("RECORDED", "RECORDED_ELSEWHERE"):    # the origin could not be recorded: it is accounted as missed once its window has closed (now, if the run ended past it)
             account_missed(max(finished, dt.datetime.now(IST)), cal, recorded_origins())
-        return entry
+    # the refresh lock is released: the emit chain (which refuses while that lock is held) runs for every emit study still pending, whatever DIST's outcome
+    entry["weekly"] = emit_stage(origin, cal, dt.datetime.now(IST))
+    return entry
 
 
 def _attempt_loop(entry: dict, d: dict, origin: str, deadline_ist: dt.datetime, latest_start: dt.datetime, deadline_utc: dt.datetime, attempt: int, was_running: bool, mode: str) -> None:
@@ -283,8 +334,8 @@ def _attempt_loop(entry: dict, d: dict, origin: str, deadline_ist: dt.datetime, 
             timeout = min(max(600.0, (deadline_ist - started).total_seconds() + 600.0), (RUN_BUDGET + dt.timedelta(minutes=30)).total_seconds())   # one hung attempt cannot use the whole window
             timed_out = False
             try:
-                r = subprocess.run([str(LAUNCHER), "refresh", "--yes-contact-yahoo"], capture_output=True, text=True, timeout=timeout,
-                                   env={**os.environ, "TR_ISSUE_DEADLINE_UTC": deadline_utc.isoformat(timespec="seconds")})
+                r = _refresh([str(LAUNCHER), "refresh", "--yes-contact-yahoo"], {**os.environ, "TR_ISSUE_DEADLINE_UTC": deadline_utc.isoformat(timespec="seconds")}, timeout)
+                timed_out = bool(getattr(r, "timed_out", False))
             except subprocess.TimeoutExpired:
                 r, timed_out = types.SimpleNamespace(returncode=-9, stdout="", stderr="timeout"), True
             finished = dt.datetime.now(IST)

@@ -251,6 +251,9 @@ def sched(monkeypatch, tmp_path):
     monkeypatch.setattr(SR, "LOG", tmp_path / "log.ndjson")
     monkeypatch.setattr(SR, "LOCK", tmp_path / ".lock")
     monkeypatch.setattr(SR, "load_calendar", lambda refresh=False: CAL)
+    monkeypatch.setattr(SR, "_refresh", lambda argv, env, timeout: SR.subprocess.run(argv, capture_output=True, text=True, env=env, timeout=timeout))
+    emits = []
+    monkeypatch.setattr(SR, "_run_emits", lambda timeout: emits.append(timeout) or 0)
     (tmp_path / "shadow").mkdir()
     (tmp_path / "shadow" / "distribution-forecasts.ndjson").write_text(json.dumps({"body": {"kind": "DIST_PREDICTION", "evidence_grade": "PROSPECTIVE_SHADOW", "origin_session": "2026-11-20"}}) + "\n")
     clock = {"now": at(2026, 11, 27, 18, 30)}
@@ -300,7 +303,7 @@ def test_a_failed_price_step_is_retried_and_the_second_attempt_records(sched):
     plan["results"] = ["PRICES_FAILED", "OK"]
     out = SR.run(at(2026, 11, 27, 18, 30), cal=CAL)
     assert out["outcome"] == "RECORDED" and [a["attempt"] for a in out["attempts"]] == [1, 2] and out["attempts"][0]["failure_class"] == "PRICES"
-    assert kinds(tmp) == ["ATTEMPT_STARTED", "REFRESH_ATTEMPT", "REFRESH_RETRY_SCHEDULED", "ATTEMPT_STARTED", "REFRESH_ATTEMPT", "RUN_DECISION"]
+    assert kinds(tmp) == ["ATTEMPT_STARTED", "REFRESH_ATTEMPT", "REFRESH_RETRY_SCHEDULED", "ATTEMPT_STARTED", "REFRESH_ATTEMPT", "RUN_DECISION", "WEEKLY_STATE"]
     assert plan["calls"] == ["status", "stop", "refresh", "start", "stop", "refresh", "start"]      # the app is usable while the job waits
     assert "ORIGIN_MISSED" not in kinds(tmp)
 

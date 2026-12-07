@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "tools/personal"))
 import trhome                                   # noqa: E402
+from exdate import parse_ex_date  # noqa: E402
 
 RES = trhome.research()
 OUT = RES / "opt-a1"
@@ -190,7 +191,7 @@ def stage_features():
         bc.columns = [x.strip() for x in bc.columns]
         for r in bc.itertuples():
             try:
-                ex = dt.datetime.strptime(str(r.EX_DT).strip(), "%d/%m/%Y").date()
+                ex = dt.date.fromisoformat(parse_ex_date(r.EX_DT))
             except ValueError:
                 continue
             key = (str(r.SYMBOL).strip(), ex, str(r.PURPOSE).strip())

@@ -31,6 +31,8 @@ def _isolated(monkeypatch, tmp_path):
     monkeypatch.setattr(SR, "LOG", tmp_path / "log.ndjson")
     monkeypatch.setattr(SR, "LOCK", tmp_path / ".lock")
     monkeypatch.setattr(SR, "load_calendar", lambda refresh=False: CAL)
+    monkeypatch.setattr(SR, "_refresh", lambda argv, env, timeout: SR.subprocess.run(argv, capture_output=True, text=True, env=env, timeout=timeout))   # routed to each test's fake
+    monkeypatch.setattr(SR, "_run_emits", lambda timeout: 0)                                                                                          # never the real emit chain
 
 
 @pytest.mark.parametrize("when,decision", [
@@ -146,7 +148,7 @@ def test_a_missed_run_fetches_nothing_records_nothing_and_accounts_the_origin(wo
     calls, _, tmp = world
     out = SR.run(at(2026, 11, 30, 9, 20), cal=CAL)
     assert out["decision"] == "MISSED" and calls == []
-    assert out["origins_accounted_missed"] == ["2026-11-27"] and [l["kind"] for l in lines(tmp)] == ["RUN_DECISION", "ORIGIN_MISSED"]
+    assert out["origins_accounted_missed"] == ["2026-11-27"] and [l["kind"] for l in lines(tmp)] == ["RUN_DECISION", "ORIGIN_MISSED", "WEEKLY_STATE"]   # a missed DIST still gives the emit studies their own window
     SR.run(at(2026, 11, 30, 9, 25), cal=CAL)                                               # a retry
     assert [l["kind"] for l in lines(tmp)].count("ORIGIN_MISSED") == 1
 
@@ -201,11 +203,14 @@ def test_the_real_log_of_this_mac_is_never_the_one_these_tests_write(tmp_path):
     assert SR.LOG == tmp_path / "log.ndjson" and "TrendRadar" not in str(SR.LOG) and SR.LOCK.parent == tmp_path
 
 
-def test_the_launchd_job_is_one_friday_slot_with_absolute_paths_and_no_autostart():
+def test_the_launchd_job_is_the_friday_slot_plus_the_authorised_saturday_recovery_slot_and_login_with_absolute_paths():
+    """owner authorisation (post-consolidation directive, 2 Dec 2026): a bounded Saturday recovery wake and restart recovery. The IST window in the wrapper
+    still decides every run; one job only (no second scheduler)."""
     import plistlib
     import schedule_install as SI
     d = plistlib.loads(plistlib.dumps(SI.plist_dict()))
-    assert d["Label"] == "com.trendradar.weekly-refresh" and d["StartCalendarInterval"] == {"Weekday": 5, "Hour": 18, "Minute": 30} and d["RunAtLoad"] is False
+    assert d["Label"] == "com.trendradar.weekly-refresh" and d["RunAtLoad"] is True
+    assert d["StartCalendarInterval"] == [{"Weekday": 5, "Hour": 18, "Minute": 30}, {"Weekday": 6, "Hour": 10, "Minute": 0}]
     assert d["ProgramArguments"][:2] == ["/usr/bin/caffeinate", "-i"] and all(Path(a).is_absolute() for a in d["ProgramArguments"] if not a.startswith("-"))
     assert d["AbandonProcessGroup"] is True and d["EnvironmentVariables"]["DISABLE_SCHEDULER"] == "1" and "--yes-contact-yahoo" not in " ".join(d["ProgramArguments"])
 

@@ -570,6 +570,41 @@ Evidence: `private-data/research/confirm-repair-20261123/` (scripts, outputs, re
 - (b) Owner: the 181 issuer-period re-fetch (PRECISION A1) remains an owner decision.
 - (c) Next research step: only a new dense point-in-time stock-specific source justifies a new study.
 
+**Checkpoint 2–7 Dec 2026 (post-consolidation directive; receipt `post-consolidation-20261202/CONTINUATION_20261202.md`).** Queue items (a) and (b) are done; the owner authorised both in the directive.
+
+**Operations:**
+- The LaunchAgent fires Fri 18:30, Sat 10:00 and at load.
+- After a RECORDED or SKIP run it runs `weekly_emits` for every study its own journal shows as PENDING (`weekly_state.py`).
+- Process groups (`procgroup.py`); DIST deadline defaulted and fail-closed.
+- `history-max` is a qualified generation symlink (`history_generation.py`).
+- **First natural run, Fri 4 Dec 2026:**
+  - DIST RECORDED at attempt 1, every step OK.
+  - History generation `2026-12-04__20261204T140759Z-zlk5kgz5` qualified (0.992, 0 fills).
+  - Emit chain COMPLETE at 21:01 IST: all five studies PROSPECTIVE for origin 2026-12-04 (counted 1 each for RANGE_IV / STACK v1 / STACK v2 / REV; DIST distinct prospective origins 3).
+  - Saturday 10:06 slot: SKIP + NOTHING_PENDING.
+  - The refresh plus emit chain took about 2 h 30 min.
+
+**Data:**
+- Filing repair: 185 documents in a separate store; 1,042 exposed benchmark rows (1.09%) changed.
+- Market-cap repair: > 5% errors 8.0% → 3.5%.
+- ISO ex-date parser in the non-registered tools.
+
+**Science:**
+- A1's store-only families carry a survivorship look-ahead. The comparable ranking IC is a bracket of about 0.04–0.06 (store-present C 0.044, STACK 0.041), not distinguishable from 12-1 momentum.
+- NOSURV_C_A1 (`21580193…`) NON_INFERIOR.
+- Snapshot `2026-12-01__20261202T081747Z`; the stock page shows a labelled research block.
+
+**Reviews:**
+- Ops: FAIL (4 mandatory) → PASS_WITH_RESIDUALS.
+- Data: FAIL (2 mandatory) → PASS_WITH_RESIDUALS.
+
+**Queue:**
+- (d) **Owner, before 22 Dec:** RANGE_IV_v1 scorer amendment (ISO `EX_DT`); the hash-linked amendment was refused by permission, and the registered scorer is unchanged.
+- (e) Owner: off-device backup destination.
+- (f) Owner: public push of the local commits.
+- (g) Owner: A1 store gating as a v2 feature version.
+- (h) Sync the 2027 holiday master before the first 2027 holiday week.
+
 ## 26. Addendum, 24 Nov 2026 (owner implementation mandate: audit findings I01–I16)
 
 The full receipt is `docs/forecasting/final-plan/IMPLEMENTATION_RECEIPT_20261124.md`. It covers dispositions, the fixture map, the end-to-end proof, the final gates and the verdict.

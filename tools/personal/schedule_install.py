@@ -21,13 +21,18 @@ PLIST = AGENTS / f"{LABEL}.plist"
 LOGS = Path.home() / "Library/Application Support/TrendRadar/logs"
 IST = ZoneInfo("Asia/Kolkata")
 WEEKDAY, HOUR, MINUTE = 5, 18, 30                  # launchd: 0/7 = Sunday ... 5 = Friday
+# Recovery slots (owner authorisation in the post-consolidation directive, 2 Dec 2026): Saturday 10:00 IST re-runs the same wrapper (it resumes the bounded retry
+# from the attempt count in the log, or runs only the pending emits), and RunAtLoad re-runs it at login/boot. The wrapper's IST window decides everything; outside
+# the window both are harmless (SKIP / MISSED). launchd runs a calendar job that fell during SLEEP at the next wake, but it does NOT wake the Mac and does not
+# replay a slot missed while the Mac was powered OFF (RunAtLoad covers the next login instead).
+RECOVERY_SLOTS = ({"Weekday": 6, "Hour": 10, "Minute": 0},)
 WRAPPER = ROOT / "tools/personal/scheduled_refresh.py"
 PY = ROOT / "backend/.venv312/bin/python"
 
 
 def plist_dict() -> dict:
     return {"Label": LABEL, "ProgramArguments": ["/usr/bin/caffeinate", "-i", str(PY), str(WRAPPER)], "WorkingDirectory": str(ROOT),
-            "StartCalendarInterval": {"Weekday": WEEKDAY, "Hour": HOUR, "Minute": MINUTE}, "RunAtLoad": False,
+            "StartCalendarInterval": [{"Weekday": WEEKDAY, "Hour": HOUR, "Minute": MINUTE}, *RECOVERY_SLOTS], "RunAtLoad": True,
             "StandardOutPath": str(LOGS / "scheduled-refresh.out.log"), "StandardErrorPath": str(LOGS / "scheduled-refresh.err.log"),
             "EnvironmentVariables": {"PATH": "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin", "PYTHONUNBUFFERED": "1", "AUTO_SCAN_ON_STARTUP": "false", "DISABLE_SCHEDULER": "1"},
             "ProcessType": "Background", "LowPriorityIO": False, "ExitTimeOut": 30, "AbandonProcessGroup": True}      # the app the wrapper restarts after the refresh must outlive the job
@@ -93,7 +98,7 @@ def install() -> int:
 def status() -> int:
     loaded = launchctl("print", f"gui/{uid()}/{LABEL}")
     nf = next_fire(dt.datetime.now(IST))
-    d = {"label": LABEL, "plist": str(PLIST), "plist_exists": PLIST.exists(), "loaded": loaded.returncode == 0, "schedule": "every Friday 18:30 Asia/Kolkata", "next_run_ist": nf.isoformat(timespec="minutes"),
+    d = {"label": LABEL, "plist": str(PLIST), "plist_exists": PLIST.exists(), "loaded": loaded.returncode == 0, "schedule": "Friday 18:30 + Saturday 10:00 recovery Asia/Kolkata; also at login (RunAtLoad)", "next_run_ist": nf.isoformat(timespec="minutes"),
          "next_run_local_weekday": nf.strftime("%A"), "other_jobs_running_the_refresh": other_jobs()}
     if loaded.returncode == 0:
         for line in loaded.stdout.splitlines():

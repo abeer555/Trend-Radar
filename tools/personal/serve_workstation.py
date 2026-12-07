@@ -184,6 +184,8 @@ def open_world(home: Path, profile: str, copilot: str):
             os.environ["TR_SHADOW_JOURNAL"] = str(research / "shadow")
         if (research / "stock-context.json").is_file():
             os.environ["TR_STOCK_CONTEXT"] = str(research / "stock-context.json")      # measured inputs per stock; read-only
+        if (research / "research-snapshots").is_dir():
+            os.environ["TR_RESEARCH_SNAPSHOTS"] = str(research / "research-snapshots")  # exploratory research snapshots (read-only; separately labelled on the stock page)
         if (research / "history-max").is_dir():
             os.environ["TR_PRICE_STORE"] = str(research / "history-max")              # long price history for the chart; read-only
         os.environ["TR_SYNC_STATUS"] = str(research / "sync-status.json")      # read-only; a missing file reads as UNKNOWN for every input

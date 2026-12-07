@@ -1,0 +1,276 @@
+{
+ "analyst_snapshots_yahoo": {
+  "latest_files": 227,
+  "snapshots": [
+   "2026-11-25",
+   "2026-11-26"
+  ]
+ },
+ "earnings_as_filed": {
+  "newest_publish": "2026-11-25",
+  "records": 23657,
+  "sha256": "a64d5c9c671f52b73bdd34af9c7df9eacff3f2637312b25a772d23641c373d55"
+ },
+ "expected_final_session": "2026-12-01",
+ "generated_utc": "2026-12-02T08:21:15+00:00",
+ "insider_pit_gg": {
+  "newest_filing_date": "2026-11-26",
+  "note": "separate restored store (corporates-pit-gg); STACK_FWD_v1 reads the old endpoint by owner decision",
+  "records": 2926
+ },
+ "nse_announcements": {
+  "by_event_date": {
+   "2026-11-20": 421,
+   "2026-11-23": 372,
+   "2026-11-25": 374,
+   "2026-11-26": 349,
+   "2026-11-27": 395,
+   "2026-11-30": 406,
+   "2026-12-01": 558
+  },
+  "newest_event_date": "2026-12-01",
+  "newest_first_seen": "2026-12-01T20:23:02Z",
+  "total": 518418
+ },
+ "per_session_exchange": {
+  "2026-11-20": {
+   "nse_cm_bhavcopy": {
+    "bad_close_rows": 0,
+    "eq_be_bz_symbols": 2980,
+    "present": true,
+    "rows": 2980,
+    "sha256": "627df3757f5c6d1aa5ba8f3ad8db623fb5334f9620d64f1cf1a1533835de2ac3"
+   },
+   "nse_delivery_mto": {
+    "lines": 3524,
+    "present": true,
+    "sha256": "29e7752f5f496ad4d13f07aa1c1447c39cac81521089ceb31dd39506f0fabbcc"
+   },
+   "nse_fo": {
+    "present": true,
+    "rows": 22934,
+    "sha256": "ac2b235577ff04c8aa4fda243621834bace008fbb644240ce17e860fa4864121",
+    "underlyings": 218
+   },
+   "nse_pr_corporate_actions": {
+    "bc_present": true,
+    "bc_rows": 161,
+    "raw_sha256": "c21f6feb170dbb58aef0ea67714e007958f90d3189ae14a388c237879bb84f52",
+    "raw_zip_present": true
+   }
+  },
+  "2026-11-23": {
+   "nse_cm_bhavcopy": {
+    "bad_close_rows": 0,
+    "eq_be_bz_symbols": 2992,
+    "present": true,
+    "rows": 2992,
+    "sha256": "bad854754423e5d2126e07226b5dd074d5a29a0bc994a2c120efcecc834891ba"
+   },
+   "nse_delivery_mto": {
+    "lines": 3539,
+    "present": true,
+    "sha256": "2de20a7183b7927fc45654b7c087a00ac932d53bea1ee6a019628966dd91d843"
+   },
+   "nse_fo": {
+    "present": true,
+    "rows": 23442,
+    "sha256": "37466f3a25f752d6aae31601c9e16dacd8ab83b4fc67108213c80f247f01fa46",
+    "underlyings": 218
+   },
+   "nse_pr_corporate_actions": {
+    "bc_present": true,
+    "bc_rows": 110,
+    "raw_sha256": "eaf1c8830faa365eb56fa2d5ef355fc1b0a25a54029a6f455b35d09e270f9d3a",
+    "raw_zip_present": true
+   }
+  },
+  "2026-11-25": {
+   "nse_cm_bhavcopy": {
+    "bad_close_rows": 0,
+    "eq_be_bz_symbols": 2982,
+    "present": true,
+    "rows": 2982,
+    "sha256": "b56157400ed1ff17d5f38ebdf193a69590ffef7004ad31a8f7556f086ca096f2"
+   },
+   "nse_delivery_mto": {
+    "lines": 3534,
+    "present": true,
+    "sha256": "41da1a4c9eccc12e513aa3882636d4538e4163ac539f5362c6603356b5493f88"
+   },
+   "nse_fo": {
+    "present": true,
+    "rows": 13339,
+    "sha256": "273179d5790256d1a78045b69f99a35079e147a8bfe5f97bf63589689afa45eb",
+    "underlyings": 218
+   },
+   "nse_pr_corporate_actions": {
+    "bc_present": true,
+    "bc_rows": 149,
+    "raw_sha256": "9cf8efdcffe80e49f5a3d29ee8591c6320146a90c08da795169974b144d979ef",
+    "raw_zip_present": true
+   }
+  },
+  "2026-11-26": {
+   "nse_cm_bhavcopy": {
+    "bad_close_rows": 0,
+    "eq_be_bz_symbols": 2992,
+    "present": true,
+    "rows": 2992,
+    "sha256": "0790eb579c1cf37fee8aa96724f644594ef0a53ce79e6103e811ef1c1d74e737"
+   },
+   "nse_delivery_mto": {
+    "lines": 3520,
+    "present": true,
+    "sha256": "843ddfa593493d3c4f3ce5e49c1152073152edda49c6ebb8bd7693e02ffd633b"
+   },
+   "nse_fo": {
+    "present": true,
+    "rows": 13847,
+    "sha256": "579c135ffd4ab100bfd6cef99793d3a4e66e16da1e35bb7616bda11204cd0d53",
+    "underlyings": 218
+   },
+   "nse_pr_corporate_actions": {
+    "bc_present": true,
+    "bc_rows": 150,
+    "raw_sha256": "ec212368b18bee3a0cfbb109d43c0113401b16396d2d8429dd27e7460dd2e9b1",
+    "raw_zip_present": true
+   }
+  },
+  "2026-11-27": {
+   "nse_cm_bhavcopy": {
+    "bad_close_rows": 0,
+    "eq_be_bz_symbols": 2995,
+    "present": true,
+    "rows": 2995,
+    "sha256": "bcccf336c474fc1ba098a210dc13eba11a2d20f2b5cbc99ec1720ca4dddf7124"
+   },
+   "nse_delivery_mto": {
+    "lines": 3546,
+    "present": true,
+    "sha256": "cd416ce4c757596c5f91fc4620cd97cf829ec8e167552f4db76fa48346ab57de"
+   },
+   "nse_fo": {
+    "present": true,
+    "rows": 14375,
+    "sha256": "ad01f0dc2790dfad815dbc769cf41d6a80188dcad0d1f90f51b2a563cba5c78c",
+    "underlyings": 218
+   },
+   "nse_pr_corporate_actions": {
+    "bc_present": true,
+    "bc_rows": 141,
+    "raw_sha256": "597790939ee2fd2222a2f1731bde758f26e6a852de90798eca8f91eb431acc7f",
+    "raw_zip_present": true
+   }
+  },
+  "2026-11-30": {
+   "nse_cm_bhavcopy": {
+    "bad_close_rows": 0,
+    "eq_be_bz_symbols": 3008,
+    "present": true,
+    "rows": 3008,
+    "sha256": "5f841ea34bd352e8d0f3f8efd58f6c62552de193740e2593cd8cd6a909f07e2c"
+   },
+   "nse_delivery_mto": {
+    "lines": 3577,
+    "present": true,
+    "sha256": "aa544ed2a533877ae589f5777d1d7f314cef602e890dde0ae3ee7ca4cd9ddd8c"
+   },
+   "nse_fo": {
+    "present": true,
+    "rows": 14884,
+    "sha256": "c15c84975d0913529a35f477fefc73b77267bae3d54d605d09bccae3cca2f729",
+    "underlyings": 218
+   },
+   "nse_pr_corporate_actions": {
+    "bc_present": true,
+    "bc_rows": 131,
+    "raw_sha256": "5703ca617c7152e36cd70f401c3e00a5d6600d1598649c08f6b24b45026f105a",
+    "raw_zip_present": true
+   }
+  },
+  "2026-12-01": {
+   "nse_cm_bhavcopy": {
+    "bad_close_rows": 0,
+    "eq_be_bz_symbols": 2995,
+    "present": true,
+    "rows": 2995,
+    "sha256": "4b6347249888278c4aada8927d466c95098bd3010eba1fc824706686a9fd521d"
+   },
+   "nse_delivery_mto": {
+    "lines": 3537,
+    "present": true,
+    "sha256": "aa9f413248eaf7f0c20aa98eb2eb99d132de9d46a36779c4aaf2055678080c2f"
+   },
+   "nse_fo": {
+    "present": true,
+    "rows": 15355,
+    "sha256": "2313698f05420543ea2b5fae907ac536ff8f36eb72d7e1780fa40a6a2d938be5",
+    "underlyings": 218
+   },
+   "nse_pr_corporate_actions": {
+    "bc_present": true,
+    "bc_rows": 128,
+    "raw_sha256": "ef1db3afc8915f07bca6a5b7ee7684b4d326c5c724c365118284623739e2291f",
+    "raw_zip_present": true
+   }
+  }
+ },
+ "regular_sessions": [
+  "2026-11-20",
+  "2026-11-23",
+  "2026-11-25",
+  "2026-11-26",
+  "2026-11-27",
+  "2026-11-30",
+  "2026-12-01"
+ ],
+ "rights": {
+  "nse_archives": "ADR-FC-01 (c) owner conduct; personal local research; nothing redistributed",
+  "sec": "declared-contact User-Agent from env SEC_UA_CONTACT; bounded sample only",
+  "yahoo": "terms undocumented for automated use; owner's decision for personal use"
+ },
+ "yahoo_history_max": {
+  "last_date_counts_top": {
+   "2026-07-16": 1,
+   "2026-11-30": 1,
+   "2026-12-01": 500
+  },
+  "nsei_last": "2026-12-01",
+  "nsei_sha256": "419e635757f00a0405c1b437d5d3716c4f0729d7097fba5aa7a29290e4f6c278",
+  "symbols": 502
+ },
+ "yahoo_scan_db": {
+  "by_session": {
+   "2026-11-20": {
+    "rows": 500,
+    "valid_close": 500
+   },
+   "2026-11-23": {
+    "rows": 500,
+    "valid_close": 500
+   },
+   "2026-11-25": {
+    "rows": 500,
+    "valid_close": 500
+   },
+   "2026-11-26": {
+    "rows": 500,
+    "valid_close": 500
+   },
+   "2026-11-27": {
+    "rows": 500,
+    "valid_close": 500
+   },
+   "2026-11-30": {
+    "rows": 500,
+    "valid_close": 500
+   },
+   "2026-12-01": {
+    "rows": 311,
+    "valid_close": 311
+   }
+  },
+  "tickers": 501
+ }
+}

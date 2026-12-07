@@ -1,6 +1,6 @@
 {
  "schema": "TR_RESEARCH_INVENTORY_V2",
- "as_of": "2026-12-02T03:00+05:30",
+ "as_of": "2026-12-02T14:00+05:30",
  "rows": [
   {
    "family": "Matured median vs zero",
@@ -415,7 +415,70 @@
    "result": "mechanism reproduced; recovery and retry implemented, two review rounds, 18+2 mutants killed",
    "status": "IMPLEMENTED (first natural use Fri 4 Dec 2026)",
    "reopen_condition": "-"
+  },
+  {
+   "family": "Missing-feature penalty / survivorship channel (missingness D1-D2)",
+   "receipt": "post-consolidation-20261202/CONTINUATION_20261202.md",
+   "target": "why low-support names rank low; IC on comparable rows",
+   "sample": "1 Dec 2026 origin (interventions); 407 exposed origins (history)",
+   "result": "store-only families wholly missing for 25 names (6 ETFs, 19 non-store companies); indicator penalty learned from survivorship; IC on store-present rows C 0.044, STACK 0.041 (headline 0.062/0.052), not distinguishable from momentum 0.033",
+   "status": "DIAGNOSTIC (changes the scientific picture)",
+   "reopen_condition": "-"
+  },
+  {
+   "family": "No-survivorship-indicator rank model (NOSURV_C_A1)",
+   "receipt": "post-consolidation-20261202/CONTINUATION_20261202.md",
+   "target": "H20 v2 rank IC on store-present rows vs C (non-inferiority)",
+   "sample": "407 exposed origins",
+   "result": "+0.0017 [-0.0022,+0.0059], lower -0.0016 > -0.010; placement of store-missing rows 0.36 vs C 0.28 (realised 0.46)",
+   "status": "NON_INFERIOR (EXPLORATORY_HISTORICAL; protocol 21580193); preferred exploratory challenger, not promoted",
+   "reopen_condition": "-"
+  },
+  {
+   "family": "Model-vintage factorial (STACK class)",
+   "receipt": "post-consolidation-20261202/CONTINUATION_20261202.md",
+   "target": "prediction stability across input vintages",
+   "sample": "25 Nov vs 2 Dec builds, origin 2026-11-20",
+   "result": "4,537 EARNINGS cells newly available (acquisition vintage); frozen model unchanged; refit deterministic; refit on new vintage rho 0.79 (GBT 0.80, ridge 0.99993)",
+   "status": "DIAGNOSTIC",
+   "reopen_condition": "-"
+  },
+  {
+   "family": "Filing-selection repair (181 issuer-periods)",
+   "receipt": "post-consolidation-20261202/CONTINUATION_20261202.md",
+   "target": "A1 EARNINGS feature cells",
+   "sample": "185 standalone documents (separate store)",
+   "result": "1,377 grid rows changed (1,042 exposed benchmark rows, 1.09%); 2,516 newly available, 1,684 newly missing (basis switch), 1,335 revised; corrected after the data-integrity review (first run used wrong identities)",
+   "status": "BOUNDED (not material)",
+   "reopen_condition": "a basis-continuity feature version"
+  },
+  {
+   "family": "Market-cap rehabilitation",
+   "receipt": "post-consolidation-20261202/CONTINUATION_20261202.md",
+   "target": "cap vs exchange MCAP",
+   "sample": "30,320 rows 2024-02..2026-10",
+   "result": "median error 0.063% -> 0.003%; >5% rows 8.0% -> 3.5%; 108 unknown (entitlements); rank agreement 0.983 unchanged",
+   "status": "CORRECTED (residual: post-period issuance, filed-share errors)",
+   "reopen_condition": "-"
+  },
+  {
+   "family": "Provider history generations",
+   "receipt": "post-consolidation-20261202/CONTINUATION_20261202.md",
+   "target": "coherent store",
+   "sample": "500 configured equities",
+   "result": "qualified generation for 1 Dec: 498/500 at session, 188 exchange fills, 0 provisional bars; scan-export universe defect fixed",
+   "status": "IMPLEMENTED",
+   "reopen_condition": "-"
+  },
+  {
+   "family": "Autonomous weekly operations",
+   "receipt": "post-consolidation-20261202/CONTINUATION_20261202.md",
+   "target": "operations",
+   "sample": "fault injection",
+   "result": "journal-derived state, post-refresh emit stage, Saturday + login recovery, process groups, rate-limit stop, stale-name exclusion",
+   "status": "IMPLEMENTED (first natural run Fri 4 Dec 2026)",
+   "reopen_condition": "-"
   }
  ],
- "version_note": "v1 (19 families, cycle 1) is preserved as research_inventory_v1_cycle1_20261125.json; v2 adds SLB_A1 and the rating census (21 rows); 22nd row SLB_FEE_A1 added in the evening continuation; 2 Dec 2026 consolidation adds 4 rows (re-scoring, diagnosis, RECENCY_C_A1, operations); the full 107-row crosswalk with execution dispositions is consolidation-20261202/experiment_crosswalk.json"
+ "version_note": "v1 (19 families, cycle 1) is preserved as research_inventory_v1_cycle1_20261125.json; v2 adds SLB_A1 and the rating census (21 rows); 22nd row SLB_FEE_A1 added in the evening continuation; 2 Dec 2026 consolidation adds 4 rows (re-scoring, diagnosis, RECENCY_C_A1, operations); the full 107-row crosswalk with execution dispositions is consolidation-20261202/experiment_crosswalk.json; 2 Dec post-consolidation adds 7 rows"
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { fetchStockContext, type ContextItem, type StockContext } from "@/lib/v2legacy";
+import { fetchStockContext, type ContextItem, type ResearchSnapshot, type StockContext } from "@/lib/v2legacy";
 
 const SIGNED = new Set(["mom21", "mom63", "mom126", "mom12_1", "rev5", "dist_low252", "ma50_gap", "ma50_200_gap", "volume_trend", "sec_mom63", "rel_mom63", "rel_mom126", "rel_mom12_1", "dp_surge", "dp_signed21", "skew63"]);
 
@@ -19,6 +19,31 @@ function fmt(it: ContextItem): string {
 }
 
 const ist = (s: string) => s.replace("T", " ");
+
+const signedPct = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(1)}%`;
+
+/** The exploratory research snapshot of this stock, separately labelled. A stock whose rank is withheld shows the reason and NO model score, so missing
+ * information is never shown as adverse evidence; the point and probability are the unconditional baselines and say so. */
+function ResearchSnapshotBlock({ rs }: { rs?: ResearchSnapshot }) {
+  if (!rs || rs.state !== "AVAILABLE") {
+    return <p className="mt-2 text-sm text-muted" data-testid="research-snapshot-unavailable">Research snapshot: {rs?.reason ?? "not available on this machine"}.</p>;
+  }
+  const notQualified = rs.freshness && rs.freshness.history_generation_qualified === false;
+  return (
+    <div data-testid="research-snapshot" className="mt-3 rounded-lg border border-border p-3 text-sm">
+      <p className="font-semibold">Research snapshot (exploratory)</p>
+      <p className="text-xs text-muted">{rs.label} Data to the {rs.cutoff_session} close; window {rs.entry_session} open to {rs.exit_session} close.</p>
+      {rs.rank_status === "RANKED" && rs.rank_pct != null
+        ? <p className="mt-2">Research rank: <span className="tabular-nums">{(100 * rs.rank_pct).toFixed(0)}</span> of 100 <span className="block text-xs text-muted">{rs.rank_note}</span></p>
+        : <p className="mt-2" data-testid="research-rank-withheld">{rs.withheld_reason ?? "Rank not available."}</p>}
+      {rs.point_h20_pct != null && <p className="mt-1 text-xs text-muted">Typical 20-session return (all stocks): {signedPct(rs.point_h20_pct)}; {rs.point_note}.</p>}
+      {rs.p_positive_unconditional != null && <p className="text-xs text-muted">Share of past windows with a gain (all stocks): {(100 * rs.p_positive_unconditional).toFixed(0)}%; {rs.p_note}.</p>}
+      {rs.range_pct && <p className="text-xs text-muted">Range: {signedPct(rs.range_pct.q05)} to {signedPct(rs.range_pct.q95)} ({rs.range_pct.basis}); {rs.range_note}.</p>}
+      {notQualified && <p className="mt-1 text-xs text-muted" data-testid="research-snapshot-provisional">Built on a price-history generation that did not pass its completeness checks: treat as provisional.</p>}
+      {rs.stale && <p className="mt-1 text-xs text-muted" data-testid="research-snapshot-stale">This snapshot is {rs.age_days != null ? `${Math.round(rs.age_days)} days` : "too"} old: newer market information is not reflected.</p>}
+    </div>
+  );
+}
 
 /** Measured inputs of one stock (research data, context only): the values the research system computes at the latest session, each with its
  * percentile among the eligible stocks, recent exchange announcements and an anonymous insider-trading summary. Nothing here is a forecast. */
@@ -115,6 +140,7 @@ export default function StockContextPanel({ ticker }: { ticker: string }) {
             <p className="mt-4 border-t border-border pt-3 text-xs text-muted">Sources: {Object.values(ctx.sources ?? {}).join(" · ")}. Built {ctx.built_utc?.replace("T", " ").replace("+00:00", " UTC")}.</p>
           </>
         )}
+      {ctx && <ResearchSnapshotBlock rs={ctx.research_snapshot} />}
     </section>
   );
 }

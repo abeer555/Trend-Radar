@@ -131,6 +131,68 @@ def build(origins: list[str], c) -> Path:
     return work
 
 
+STORE_ONLY = ("EARNINGS", "ANNOUNCEMENTS", "INSIDER", "ORDERS")
+
+
+def isin_map(session: str) -> dict:
+    """symbol -> ISIN from the session's exchange file (both bhavcopy layouts)."""
+    import io
+    import zipfile
+    raw = (R / "nse-bhavcopy" / f"{session}.zip").read_bytes()
+    z = zipfile.ZipFile(io.BytesIO(raw))
+    df = pd.read_csv(io.BytesIO(z.read(z.namelist()[0])), low_memory=False, dtype=str)
+    df.columns = [c.strip() for c in df.columns]
+    sym = "TckrSymb" if "TckrSymb" in df.columns else "SYMBOL"
+    isin = "ISIN" if "ISIN" in df.columns else None
+    return dict(zip(df[sym].str.strip(), df[isin].str.strip())) if isin else {}
+
+
+def support(fam: dict, names: list[str], Xrows: np.ndarray, isins: list) -> tuple[list[str], dict]:
+    """per-row support class (Workstream D3): NOT_APPLICABLE (a fund unit: ISIN prefix INF), LOW_SUPPORT (every store-only family wholly missing: the models
+    answer that pattern with a survivorship-learned penalty, missingness-d2), PARTIAL (SECTOR or DELIVERY wholly missing), FULL."""
+    miss = {g: (~np.isfinite(Xrows[:, [names.index(f) for f in fam[g]]])).all(1) for g in fam if g != "CONTEXT"}
+    out = []
+    for k in range(len(Xrows)):
+        isin = str(isins[k] or "")
+        if isin.startswith("INF"):
+            out.append("NOT_APPLICABLE")
+        elif not isin.startswith("INE"):
+            out.append("UNVERIFIED_INSTRUMENT")                              # no Indian equity ISIN at the session: never ranked (fail closed)
+        elif all(miss[g][k] for g in STORE_ONLY):
+            out.append("LOW_SUPPORT")
+        elif miss["SECTOR"][k] or miss["DELIVERY"][k]:
+            out.append("PARTIAL")
+        else:
+            out.append("FULL")
+    return out, {g: int(v.sum()) for g, v in miss.items()}
+
+
+def inputs_freshness() -> dict:
+    hm = R / "history-max"
+    gen = hm.resolve().name if hm.is_symlink() else "UNVERSIONED_DIRECTORY"
+    grec = json.loads((hm / "GENERATION.json").read_text()) if (hm / "GENERATION.json").exists() else {}
+    corr = (hm / "QUALIFICATION_CORRECTION.json").exists()
+    import gzip as _gz
+    recs = json.loads(_gz.decompress((R / "earnings/records.json.gz").read_bytes()))
+    pubs = sorted(str(r.get("publish", ""))[:10] for r in recs if r.get("publish"))
+    import sqlite3
+    con = sqlite3.connect(f"file:{R / 'nse-announcements/index.sqlite'}?mode=ro", uri=True)
+    ann = con.execute("select max(event_date) from ann").fetchone()[0]
+    con.close()
+    old_pit = []
+    for f in (R / "news/nse-pit").glob("*.json.gz"):
+        try:
+            for r in json.loads(_gz.decompress(f.read_bytes())):
+                d = str(r.get("date", ""))
+                if d:
+                    old_pit.append(d)
+        except Exception:      # noqa: BLE001
+            pass
+    return {"history_generation": gen, "history_generation_qualified": bool(grec.get("qualified")) and not corr, "history_generation_expected_session": grec.get("expected_session"),
+            "history_generation_correction_on_file": corr, "earnings_newest_publication": pubs[-1] if pubs else None, "announcements_newest_event": ann,
+            "insider_feed_used_by_a1": "old corporates-pit endpoint (no records after about 1 May 2026; registered v1 behaviour)"}
+
+
 def ranges(origin: str, symbols: list[str]) -> pd.DataFrame:
     import opt_a1 as O
     import range_iv_shadow as RV
@@ -153,6 +215,30 @@ def ranges(origin: str, symbols: list[str]) -> pd.DataFrame:
             r.update({f"q_iv_{int(q * 100):02d}": siv * z for q, z in zip(Q, zi)}, iv_atm=float(iv))
         rows.append(r)
     return pd.DataFrame(rows)
+
+
+IMPL = ("research_snapshot.py", "stack_fwd.py", "agg_all_signals_a1.py", "rank_obj_a1.py", "liquid250_benchmark_20261125.py", "range_iv_shadow.py", "opt_a1.py",
+        "coverage_audit_20261125.py", "replay_earnings.py")
+APP = ("forecast/bhavpanel.py", "forecast/earnings.py", "forecast/announce.py", "forecast/delivery.py", "forecast/panelfeat.py", "forecast/panelfeat_sector.py",
+       "forecast/pitroster.py", "forecast/riskfeat.py", "forecast/longhist.py", "forecast/tradingcal.py")
+
+
+def model_card(name: str, blob: bytes, work: Path, s_cut: int, cutoff: str, preds: np.ndarray, seeds: dict) -> dict:
+    """the reproducibility contract (Workstream E): everything a refit needs to be reproduced, and a tolerance criterion. Pickle bytes are NOT a valid
+    equality criterion (a deterministic refit reproduced the frozen model's predictions exactly with different pickle bytes, vintage-factorial 2 Dec 2026);
+    the prediction fingerprint at 1e-9 is."""
+    import platform
+    import sklearn
+    import scipy
+    return {"name": name, "artifact_sha256": sha(blob), "fit_cutoff_session": cutoff, "fit_cutoff_panel_index": int(s_cut), "label_maturity_rule": "j + 22 <= cutoff index",
+            "training_features_sha256": sha((work / "features.npz").read_bytes()), "training_rows_and_labels_sha256": sha((work / "rows.csv.gz").read_bytes()),
+            "identity_map": json.loads((work / "identity_map.json").read_text()) if (work / "identity_map.json").exists() else None,
+            "source_vintages": {"earnings_records": sha((R / "earnings/records.json.gz").read_bytes()), "announcements_index": sha((R / "nse-announcements/index.sqlite").read_bytes()),
+                                "history_generation": (R / "history-max").resolve().name, "sector_table": sha((ROOT / "backend/data/nifty500.csv").read_bytes())},
+            "implementation_sha256": {**{m: sha((ROOT / "tools/personal" / m).read_bytes()) for m in IMPL if (ROOT / "tools/personal" / m).exists()},
+                                      **{"app/" + m: sha((ROOT / "backend/app" / m).read_bytes()) for m in APP if (ROOT / "backend/app" / m).exists()}},
+            "seeds": seeds, "runtime": {"python": platform.python_version(), "numpy": np.__version__, "pandas": pd.__version__, "scikit_learn": sklearn.__version__, "scipy": scipy.__version__},
+            "prediction_fingerprint_1e-9": sha(np.round(np.asarray(preds, dtype=float), 9).tobytes()), "reproduction_tolerance": "|prediction difference| <= 1e-9 on the same inputs"}
 
 
 def run(replay: list[str]) -> dict:
@@ -193,6 +279,10 @@ def run(replay: list[str]) -> dict:
     med = float(np.nanmedian(y[matured]))
     base_rate = float((y[matured] > 0).mean())
     hq = {f"y_q{int(q * 100):02d}": float(np.quantile(y[matured], q)) for q in Q}
+    live_cut = (meta["origin"] == cutoff).to_numpy()
+    import agg_all_signals_a1 as A_
+    cards = {"STACK_refit": model_card("STACK_refit", blob_s, work, s_cut, cutoff, 0.5 * (A_.rpred(m_stack["ridge"], Z[live_cut]) + m_stack["gbt"].predict(Z[live_cut])), {"gbt_random_state": 0}),
+             "C_refit": model_card("C_refit", pickle.dumps(m_c), work, s_cut, cutoff, 0.5 * (A_.rpred(m_c["ridge"], Z[live_cut]) + m_c["gbt"].predict(Z[live_cut])), {"gbt_random_state": 0})}
     outdir = SNAP / f"{cutoff}__{created:%Y%m%dT%H%M%SZ}"
     outdir.mkdir(parents=True, exist_ok=False)
     info = c["info"]
@@ -215,18 +305,27 @@ def run(replay: list[str]) -> dict:
         f_["point_h20_pct"] = med
         f_["point_note"] = "matured pooled median for every stock: no stock-specific point forecast beats it on the frozen benchmark"
         f_["p_positive_unconditional"] = base_rate
+        im = isin_map(o)
+        f_["isin"] = [im.get(x) for x in sym]
+        f_["support_class"], fam_counts = support(fam, names, d_["X"][live], list(f_["isin"]))
+        served = f_.support_class.isin(["FULL", "PARTIAL"])
+        f_["consensus_pct_served"] = np.nan
+        f_.loc[served, "consensus_pct_served"] = ((f_.loc[served, "C_refit"].rank(pct=True) + f_.loc[served, "STACK_refit"].rank(pct=True)) / 2).to_numpy()
+        f_["rank_status"] = np.where(served, "RANKED", np.where(f_.support_class == "NOT_APPLICABLE", "WITHHELD_NOT_AN_EQUITY",
+                                     np.where(f_.support_class == "UNVERIFIED_INSTRUMENT", "WITHHELD_UNVERIFIED_INSTRUMENT", "WITHHELD_LOW_SUPPORT")))
         f_ = f_.merge(ranges(o, sym), on="symbol", how="left")
         grade = "CURRENT_RESEARCH_SNAPSHOT" if o == cutoff else "RECONSTRUCTED_REPLAY"
         entry = entry_after(created, cal) if o == cutoff else cal.planned_window(dt.date.fromisoformat(o), 20)["entry"]
         exit_ = cal.sessions_after(entry - dt.timedelta(days=1), 20)[-1] if o == cutoff else cal.planned_window(dt.date.fromisoformat(o), 20)["exit"]
         f_["grade"], f_["origin"], f_["entry_session"], f_["exit_session"] = grade, o, entry.isoformat(), exit_.isoformat()
-        f_ = f_.sort_values("consensus_pct", ascending=False)
+        f_ = f_.sort_values(["consensus_pct_served", "consensus_pct"], ascending=False, na_position="last")
         f_.to_csv(outdir / f"snapshot_{o}.csv.gz", index=False)
         summary[o] = {"grade": grade, "stocks": int(len(f_)), "entry_session": entry.isoformat(), "exit_session": exit_.isoformat(),
                       "median_spearman": {f"{a}~{b}": float(f_[a].corr(f_[b], method="spearman")) for a, b in (("STACK_frozen", "STACK_refit"), ("STACK_refit", "C_refit"), ("C_refit", "mom12_1"), ("STACK_frozen", "C_refit"))},
                       "top20_overlap_C_vs_STACK_refit": int(len(set(f_.nlargest(20, "C_refit").a) & set(f_.nlargest(20, "STACK_refit").a))),
                       "with_iv_range": int(f_.filter(like="q_iv_50").notna().any(axis=1).sum()), "with_ew_range": int(f_.filter(like="q_ew_50").notna().any(axis=1).sum()),
-                      "top10_consensus": f_.head(10).symbol.tolist()}
+                      "top10_consensus": f_.head(10).symbol.tolist(), "support_classes": f_.support_class.value_counts().to_dict(),
+                      "ranked_share": float((f_.rank_status == "RANKED").mean()), "families_wholly_missing_rows": fam_counts}
     # parity: the 2026-11-20 replay with the frozen model against the recorded LATE STACK_FWD_v1 records (forecasts only; outcomes are not read)
     parity = None
     if "2026-11-20" in origins:
@@ -243,18 +342,23 @@ def run(replay: list[str]) -> dict:
            "expected_final_session_at_creation": expected, "git_head": git, "code_sha256": code, "origins": summary,
            "models": {"STACK_frozen": {"sha256": h_frozen, "fitted_for_origin": idx[-1]["fitted_for_origin"]}, "STACK_refit": {"sha256": sha(blob_s), "alpha": m_stack["alpha"], "train_rows": m_stack["train_rows"]},
                       "C_refit": {"sha256": sha(pickle.dumps(m_c)), "alpha": m_c["alpha"], "train_rows": m_c["train_rows"], "last_train_origin_i": m_c["last_train_origin_i"]}},
+           "model_cards": cards,
            "matured_labels": {"rule": "panel origin index j + 22 <= cutoff index, frozen v2 labels re-keyed (the frozen issuance ends 2026-10-19; later weekly origins are not in it)", "rows": int(matured.sum()),
                               "median_pct": med, "base_rate_positive": base_rate, **hq},
            "inputs": {"earnings_records_sha256": sha((R / "earnings/records.json.gz").read_bytes()), "announcements_index_sha256": sha((R / "nse-announcements/index.sqlite").read_bytes()),
                       "exchange_file_cutoff_sha256": sha((R / "nse-bhavcopy" / f"{cutoff}.zip").read_bytes()), "nsei_history_sha256": sha((R / "history-max/^NSEI.csv.gz").read_bytes()),
                       "identity_map": json.loads((work / "identity_map.json").read_text()), "features_sha256": sha((work / "features.npz").read_bytes()), "rows_sha256": sha((work / "rows.csv.gz").read_bytes())},
-           "parity_2026_11_20": parity, "registered_journals_unchanged": before == after, "journal_fingerprints": after,
+           "parity_2026_11_20": parity, "registered_journals_unchanged": before == after, "journal_fingerprints": after, "inputs_freshness": inputs_freshness(),
+           "support_policy": "consensus_pct_served ranks only FULL/PARTIAL names (re-ranked among them); LOW_SUPPORT and NOT_APPLICABLE are WITHHELD; the raw model percentiles stay in the file for audit (missingness-d2: a survivorship-learned penalty, not evidence)",
            "limitations": ["EXPLORATORY: no model here is validated; C is a challenger whose historical edge over STACK (+0.010 [-0.003, +0.022]) is unconfirmed",
                            "the ranking signal is concentrated in the least liquid tercile (historical IC ~0.09 vs ~0.02 in the most liquid)",
+                           "historical IC on store-present rows: C 0.044, STACK 0.041 (headline 0.062 / 0.052 includes a survivorship look-ahead through the missing-family indicators); neither is distinguishable from 12-1 momentum there",
                            "A1 INSIDER features read the old (dead since May 2026) insider endpoint, as the registered v1 does",
                            "ranges carry only historical calibration; RANGE_IV_v1 has 0 counted prospective origins",
                            "earnings-feature availability depends on the acquisition vintage of the as-filed store (1,289 cells / 209 historical origins changed between the 25 Nov and 2 Dec builds); STACK's absolute-loss GBT amplifies such changes (refit vs frozen prediction corr ~0.83 at the same cutoff), so STACK_refit differs from STACK_frozen mostly through vintage and model instability, not new information"]}
-    (outdir / "manifest.json").write_text(json.dumps(man, indent=1, sort_keys=True, default=str))
+    tmpm = outdir / "manifest.json.tmp"
+    tmpm.write_text(json.dumps(man, indent=1, sort_keys=True, default=str))
+    tmpm.rename(outdir / "manifest.json")                                         # the stock page reads the newest folder WITH a manifest: write it last, atomically
     log("written", outdir)
     return man
 

@@ -39,6 +39,8 @@ STEPS = (("range_iv_shadow.py", "emit"), ("range_iv_shadow.py", "score"), ("stac
 STATUS = (("shadow_run.py", "status"), ("range_iv_shadow.py", "status"), ("stack_fwd.py", "status"), ("rev_fwd.py", "status"), ("stack_fwd_v2.py", "status"))
 MAX_ROUNDS = 8
 POLL = dt.timedelta(minutes=30)
+EMIT_LATEST_START_BEFORE_OPEN = dt.timedelta(minutes=40)   # the emit studies' own deadline is the next regular open (not open - 45 min, which is DIST_RISK_v1's)
+STEP_TIMEOUT_S = 45 * 60
 RETRYABLE_HINTS = ("STALE_INPUTS", "not yet published", "not yet", "EMPTY_ROSTER")
 
 
@@ -70,8 +72,11 @@ def retryable(step: dict) -> bool:
 
 
 def subprocess_runner(tool: str, cmd: str) -> tuple[int, str, str]:
-    r = subprocess.run([str(PY), str(TOOLS / tool), cmd], capture_output=True, text=True, cwd=str(ROOT))
-    return r.returncode, r.stdout, r.stderr
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        raise RuntimeError("refusing a REAL emit inside a test: pass a fake runner")
+    import procgroup
+    rc, out, err, _ = procgroup.run_group([str(PY), str(TOOLS / tool), cmd], STEP_TIMEOUT_S, cwd=str(ROOT))
+    return rc, out, err
 
 
 def run_chain(runner=subprocess_runner) -> list[dict]:
@@ -88,10 +93,11 @@ def run_chain(runner=subprocess_runner) -> list[dict]:
 
 
 def deadline_for(now: dt.datetime) -> dt.datetime:
+    """latest moment a new round may START: the next regular open after the weekly origin minus EMIT_LATEST_START_BEFORE_OPEN (each tool grades itself)."""
     import scheduled_refresh as SR
     cal = SR.load_calendar(refresh=False)
     exp = cal.last_final_session(now.astimezone(IST))
-    return SR.window(exp, cal)["deadline"]
+    return cal.open_after(exp) - EMIT_LATEST_START_BEFORE_OPEN
 
 
 def append_log(entry: dict, log: Path | None = None) -> None:
@@ -136,6 +142,9 @@ def run(wait: bool = False, runner=subprocess_runner, now_fn=lambda: dt.datetime
         dl = deadline or deadline_for(now)
         entry["deadline_ist"] = dl.isoformat(timespec="minutes")
         for k in range(MAX_ROUNDS):
+            if k > 0 and refresh_running():                                    # a refresh started while this chain waited (e.g. the Saturday slot): stop, never run during it
+                entry["outcome"] = "STOPPED_REFRESH_STARTED"
+                break
             steps = run_chain(runner)
             entry["rounds"].append({"round": k + 1, "at_ist": now_fn().isoformat(timespec="minutes"), "steps": steps})
             pending = [s for s in steps if retryable(s)]

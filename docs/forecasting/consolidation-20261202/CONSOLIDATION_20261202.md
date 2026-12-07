@@ -432,3 +432,12 @@ The time-variation hypothesis is now tested twice: a one-year window and recency
 
 None changes the verdict. The consolidation re-scoring found the unbound files bit-identical to every other study's copy.
 
+
+## Corrections appended 2 Dec 2026, 14:00 IST (post-consolidation continuation; the text above is preserved as written)
+
+1. **Section 2(B):** "2 Nov matures at the 1 Dec close" is wrong. The exchange calendar puts its 20th session on **2 Dec**, so 2 Nov had not matured. **No unexposed matured observation existed.** The only matured extension origin, 26 Oct, was already exposed (`label-extension-20261202`).
+2. **Sections 3.1, 4 and 5: ranking ICs are partly a survivorship artefact.** The A1 design gives "wholly missing" indicators to store-only families whose store is **today's** 499-name list, so in history these rows are mostly issuers that later left.
+   - On store-present rows, C = 0.044 and STACK = 0.041 (not 0.062 / 0.052). C − STACK = +0.0035 [−0.007, +0.012], and neither is distinguishable from 12-1 momentum (0.033).
+   - Section 4's diagnosis stands in direction. Because present rows are also survivor-conditioned, the comparable ranking IC is a bracket of about 0.04–0.06, not the headline. See `post-consolidation-20261202/CONTINUATION_20261202.md` §5.
+3. **Section 8 snapshot:** the bottom of the 1 Dec ranking (14 of the bottom 30) consisted of missing-data artefacts. They are withheld in the newer snapshot `2026-12-01__20261202T081747Z`.
+4. **Section 7:** the history store was not refreshed by this cycle. It is now a qualified staged generation (`history_generation.py`); the mixed store is kept as `legacy-20261202T072101Z`.

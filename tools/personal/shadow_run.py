@@ -85,7 +85,7 @@ def issue_deadline() -> "datetime.datetime | None":
     try:
         return datetime.datetime.fromisoformat(v) if v else None
     except ValueError:
-        return None
+        raise SystemExit(f"refusing to issue: TR_ISSUE_DEADLINE_UTC={v!r} is not an ISO time (a malformed deadline must not mean 'no deadline')")
 
 
 def coverage_gate_open(path: Path | None = None) -> bool:

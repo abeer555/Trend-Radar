@@ -83,7 +83,9 @@ def test_shadow_run_reads_the_deadline_from_the_environment(monkeypatch):
     monkeypatch.setenv("TR_ISSUE_DEADLINE_UTC", "2026-11-30T03:00:00+00:00")
     assert SRN.issue_deadline() == dt.datetime(2026, 11, 30, 3, 0, tzinfo=dt.timezone.utc)
     monkeypatch.setenv("TR_ISSUE_DEADLINE_UTC", "garbage")
-    assert SRN.issue_deadline() is None
+    # fail closed since 2 Dec 2026 (ops review M3): a malformed deadline refuses to issue instead of meaning "no deadline"
+    with pytest.raises(SystemExit, match="refusing to issue"):
+        SRN.issue_deadline()
 
 
 def test_the_journal_step_is_never_ok_when_the_deadline_passed_during_the_run(monkeypatch, tmp_path):

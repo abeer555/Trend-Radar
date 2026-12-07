@@ -42,14 +42,24 @@ def now_utc() -> str:
 
 
 def last_bar(store: Path = HIST) -> dt.date | None:
+    """the benchmark's last session with a VALID close (2 Dec 2026: a provider row with an empty close was counted as current, so a NaN or provisional bar
+    could mark the history as fresh)."""
     fn = store / "^NSEI.csv.gz"
     try:
         with gzip.open(fn, "rt") as fh:
+            rd = csv.reader(fh)
+            head = next(rd)
+            ci = head.index("Close") if "Close" in head else 4
             last = None
-            for row in csv.reader(fh):
-                last = row
+            for row in rd:
+                try:
+                    c = float(row[ci])
+                except (ValueError, IndexError):
+                    continue
+                if c > 0 and c == c:
+                    last = row
         return dt.date.fromisoformat(last[0][:10]) if last else None
-    except (OSError, ValueError, IndexError):
+    except (OSError, ValueError, IndexError, StopIteration):
         return None
 
 
@@ -104,17 +114,29 @@ def step_prices() -> RP.StepResult:
 
 
 def step_history(force: bool) -> RP.StepResult:
+    """a staged, validated, atomically published generation of history-max (tools/personal/history_generation.py); a generation that does not qualify keeps the
+    last good one published and the step is STALE (the scheduled retry then tries again later inside its window)."""
     exp, have = expected_session(), last_bar()
-    if not force and have is not None and have >= exp:
-        return RP.StepResult("OK", last_event_time=have.isoformat(), coverage_through=have.isoformat(), version="current")
-    print(f"history: last bar {have}, expected {exp}: re-fetching the research history (about 40-60 minutes, paced) ...", flush=True)
-    r = subprocess.run([str(PY), str(ROOT / "tools/personal/history_backfill.py"), "--mode", "backfill", "--refresh"], capture_output=True, text=True)
-    tail = _json_tail(r.stdout)
+    gen = {}
+    try:
+        gen = json.loads((HIST / "GENERATION.json").read_text()) if HIST.is_symlink() else {}
+    except (OSError, ValueError):
+        gen = {}
+    current = (have is not None and have >= exp and bool(gen.get("qualified")) and str(gen.get("expected_session") or "") >= exp.isoformat()
+               and not (HIST / "QUALIFICATION_CORRECTION.json").exists())
+    if not force and current:
+        return RP.StepResult("OK", last_event_time=have.isoformat(), coverage_through=have.isoformat(), version=f"current qualified generation {HIST.resolve().name}")
+    print(f"history: last valid bar {have}, expected {exp}, generation qualified for {gen.get('expected_session')}={gen.get('qualified')}: staging a new research-history generation (about 15-60 minutes, paced) ...", flush=True)
+    import history_generation as HG
+    try:
+        r = HG.refresh(exp.isoformat())
+    except Exception as exc:          # noqa: BLE001
+        return RP.StepResult("STALE", last_event_time=have.isoformat() if have else None, error=f"generation failed: {type(exc).__name__}: {str(exc)[:160]}")
     have2 = last_bar()
-    if r.returncode != 0 or tail.get("stopped") or tail.get("failed"):
-        return RP.StepResult("STALE", last_event_time=have2.isoformat() if have2 else None, error=f"partial or stopped: stopped={tail.get('stopped')} failed={len(tail.get('failed') or [])} rc={r.returncode}")
-    note = "refreshed" if have2 and have2 >= exp else "refreshed; no newer bar published (holiday or not yet available)"
-    return RP.StepResult("OK", rows_added=tail.get("fetched"), last_event_time=have2.isoformat() if have2 else None, coverage_through=have2.isoformat() if have2 else None, version=note)
+    if r.get("status") != "PUBLISHED":
+        return RP.StepResult("STALE", last_event_time=have2.isoformat() if have2 else None, error=f"generation not published: {r.get('reason')}; kept {r.get('generation')}")
+    return RP.StepResult("OK", rows_added=r.get("at_expected"), last_event_time=have2.isoformat() if have2 else None, coverage_through=have2.isoformat() if have2 else None,
+                         coverage=r.get("share_at_expected"), version=f"generation {r.get('generation')} ({r.get('fills')} exchange fills)")
 
 
 def step_mto() -> RP.StepResult:
@@ -196,7 +218,11 @@ def journal_note(out: dict) -> str:
 
 def step_journal() -> RP.StepResult:
     run = sorted(RESEARCH.glob("long-2*"))[-1]
-    r = subprocess.run([str(PY), str(ROOT / "tools/personal/shadow_run.py"), "emit", "--run", str(run)], capture_output=True, text=True)
+    env = dict(os.environ)
+    if not env.get("TR_ISSUE_DEADLINE_UTC"):                                 # a manual refresh gets the scheduler's margin too (open - 45 min), never 'no deadline'
+        _cal = TC.load_default() or TC.WEEKDAY_ONLY
+        env["TR_ISSUE_DEADLINE_UTC"] = (_cal.open_after(expected_session()) - dt.timedelta(minutes=45)).astimezone(dt.timezone.utc).isoformat(timespec="seconds")
+    r = subprocess.run([str(PY), str(ROOT / "tools/personal/shadow_run.py"), "emit", "--run", str(run)], capture_output=True, text=True, env=env)
     if r.returncode != 0:
         return RP.StepResult("FAILED", error=(r.stderr.strip().splitlines() or ["emit failed"])[-1][:160])
     out = _json_tail(r.stdout)

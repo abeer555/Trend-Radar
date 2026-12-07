@@ -37,7 +37,8 @@ DELAYS_S = (20.0, 60.0, 180.0)     # before each recovery round
 BATCH = 10
 MAX_REQUESTS = 60                  # hard request budget for the whole recovery (3 rounds x 20 batches of 10)
 MARKET_WIDE_SHARE = 0.40
-MARKET_WIDE_MIN = 20              # a share rule needs a minimum count to mean "provider-wide"
+MARKET_WIDE_MIN = 20
+RATE_LIMIT_MARKERS = ("429", "too many requests", "rate limit", "ratelimit", "yfratelimiterror")              # a share rule needs a minimum count to mean "provider-wide"
 
 
 def _valid(close) -> bool:
@@ -141,6 +142,9 @@ def recover(tickers: list[str], benchmark: str, expected: dt.date, *, load_rows:
                 frames = download(chunk) or {}
             except Exception as exc:          # noqa: BLE001 - a failed request is one failed attempt, never a crash of the scan
                 round_.setdefault("errors", []).append(f"{type(exc).__name__}: {str(exc)[:120]}")
+                if any(m in str(exc).lower() for m in RATE_LIMIT_MARKERS):            # the provider asked us to stop: never retry into a rate limit
+                    rec["stopped"] = "RATE_LIMITED"
+                    break
                 continue
             for t in chunk:
                 df = frames.get(t)
@@ -161,7 +165,7 @@ def recover(tickers: list[str], benchmark: str, expected: dt.date, *, load_rows:
     rec["recovered"] = sorted(t for t in tickers if before[t] in RETRYABLE and after[t] not in RETRYABLE)
     rec["unrecovered"] = sorted(t for t in tickers if after[t] in RETRYABLE)
     rec["per_ticker"] = {t: {"before": before[t], "after": after[t], **state[t][1]} for t in tickers if before[t] != "OK" or after[t] != "OK"}
-    rec["status"] = "COMPLETE" if not rec["unrecovered"] else "PARTIAL"
+    rec["status"] = "PROVIDER_RATE_LIMITED" if rec.get("stopped") == "RATE_LIMITED" else ("COMPLETE" if not rec["unrecovered"] else "PARTIAL")
     return rec
 
 
@@ -238,7 +242,7 @@ def prepare(receipt_dir, now: dt.datetime | None = None) -> dict:
     rec = recover(real, bench, exp, load_rows=load, download=yf_downloader(), write=lambda t, df: upsert_prices(t, valid_only(df), eng), window=PRICE_HISTORY_DAYS)
     rec["purged_invalid_close_rows"] = {"before_download": purged_before, "after_download": purged_after, "after_recovery": purge_invalid(eng, real + [bench])}
     rec["raw_counts_after_frozen_download"] = dict(sorted(raw.items()))
-    rec["stale_scored_if_published"] = sorted(t for t, v in (rec.get("per_ticker") or {}).items() if v.get("after") == "LATEST_MISSING")
+    rec["stale_excluded_from_scoring"] = sorted(t for t, v in (rec.get("per_ticker") or {}).items() if v.get("after") == "LATEST_MISSING")
     rec["placeholders_skipped"] = len(tickers) - len(real)
     rec["decided_utc"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     d = Path(receipt_dir)
@@ -248,19 +252,23 @@ def prepare(receipt_dir, now: dt.datetime | None = None) -> dict:
 
 
 def purge_invalid(engine, tickers: list[str]) -> int:
-    """delete stored rows of these tickers whose close is NULL or not positive. Such a row carries no price; keeping it (a) makes the frozen fetcher's same-day
+    """delete stored rows of these tickers whose close is NULL or not positive, or whose volume is NULL/negative (a malformed bar: the frozen volume signal
+    misaligns on a NULL volume exactly as on a NULL close; a zero volume is a valid no-trade day and is kept). Such a row carries no price; keeping it (a) makes the frozen fetcher's same-day
     staleness rule skip the re-download and (b) misaligns the frozen volume signal (closes.dropna vs volumes.dropna). Returns the rows deleted."""
     from sqlalchemy import bindparam, text
     if not tickers:
         return 0
-    q = text("DELETE FROM daily_prices WHERE ticker IN :ts AND (close IS NULL OR close <= 0)").bindparams(bindparam("ts", expanding=True))
+    q = text("DELETE FROM daily_prices WHERE ticker IN :ts AND (close IS NULL OR close <= 0 OR volume IS NULL OR volume < 0)").bindparams(bindparam("ts", expanding=True))
     with engine.begin() as conn:
         r = conn.execute(q, {"ts": list(tickers)})
     return int(r.rowcount or 0)
 
 
-def disable_downloads() -> None:
-    """after prepare(): the frozen scanner then scores exactly the validated store (its own ensure_prices would re-download everything after local midnight)."""
+def disable_downloads(stale: set[str] | frozenset = frozenset()) -> None:
+    """after prepare(): the frozen scanner then scores exactly the validated store (its own ensure_prices would re-download everything after local midnight).
+    Names in `stale` (newest valid close before the expected session after recovery) are presented with NO price data, so the frozen accounting records them as
+    unscored (SOURCE_UNAVAILABLE) and they count against the unchanged 95% guard, instead of being scored on an older session as if current."""
+    import pandas as pd
     import app.scanner as S
     from app.data import fetcher as F
 
@@ -268,3 +276,9 @@ def disable_downloads() -> None:
         return None
     S.ensure_prices = _noop
     F.ensure_prices = _noop
+    if stale:
+        orig = S.get_price_df
+
+        def _gated(ticker, *a, **k):
+            return pd.DataFrame() if ticker in stale else orig(ticker, *a, **k)
+        S.get_price_df = _gated

@@ -488,9 +488,13 @@ def stock_context(ticker: str) -> dict:
     t = _norm_ticker(ticker)
     p = os.getenv("TR_STOCK_CONTEXT")
     row = SC.read(Path(p), t) if p else None
+    from . import researchsnap as RSN
+    rs_root = os.getenv("TR_RESEARCH_SNAPSHOTS")
+    research = RSN.block(Path(rs_root), t) if rs_root else {"schema": RSN.SCHEMA, "state": "UNAVAILABLE", "reason": "no research snapshot configured on this machine"}
     if row is None:
-        return {"schema": "TR_STOCK_CONTEXT_VIEW_V1", "ticker": t, "state": "UNAVAILABLE", "reason": "no measured-input file for this stock on this machine (run ./trendradar refresh, or tools/personal/stock_context.py)"}
-    return {"schema": "TR_STOCK_CONTEXT_VIEW_V1", "ticker": t, "state": "AVAILABLE", **row}
+        return {"schema": "TR_STOCK_CONTEXT_VIEW_V1", "ticker": t, "state": "UNAVAILABLE", "reason": "no measured-input file for this stock on this machine (run ./trendradar refresh, or tools/personal/stock_context.py)",
+                "research_snapshot": research}
+    return {"schema": "TR_STOCK_CONTEXT_VIEW_V1", "ticker": t, "state": "AVAILABLE", **row, "research_snapshot": research}
 
 
 def stock_price_history(ticker: str) -> dict:
