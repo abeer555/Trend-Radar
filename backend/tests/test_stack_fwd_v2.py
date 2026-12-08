@@ -134,6 +134,9 @@ def test_default_amendment_paths_point_at_each_studys_own_file():
     import stack_fwd_v2 as V2
     assert V2.AMEND_V2.name == "preregistration-stack-fwd-v2-amendment-1.json"
     assert V1.AMEND2.name == "preregistration-stack-fwd-v1-amendment-2.json" and V1.AMEND.name == "preregistration-stack-fwd-v1-amendment-1.json"
+    import rev_fwd as RF
+    assert V1.AMEND3.name == "preregistration-stack-fwd-v1-amendment-3.json" and V2.AMEND2_V2.name == "preregistration-stack-fwd-v2-amendment-2.json"
+    assert RF.AMEND.name == "preregistration-rev-fwd-v1-amendment-1.json"
     for mod, getter, parent in ((V1, V1.amendment2, lambda: V1.amendment()["sha256"]), (V2, V2.amendment, lambda: V2.registration()["sha256"])):
         a = getter()
         if a is not None:                                       # once recorded, the real file must verify against its own parent

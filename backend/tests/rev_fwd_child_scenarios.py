@@ -10,6 +10,7 @@ import analyst_snapshot as AS, liquid250_benchmark_20261125 as L, range_iv_shado
 import app.forecast.hindcast as H
 from app.forecast import pitroster as PR
 RF.REG = T / "prereg.json"; RF.EXCH.mkdir(parents=True, exist_ok=True)
+RF.AMEND = T / "amend1.json"     # never the recorded repository amendment (it is hash-linked to the real registration, not this test's)
 res = {}
 def check(n, ok, d=""): res[n] = [bool(ok), str(d)]
 N = 6; state = {"dates": None}
@@ -69,7 +70,6 @@ ok1 = H.verify_ledger(RF.OUT / "predictions.ndjson")[0]; ok2 = H.verify_ledger(R
 check("hash chains verify", ok1 and ok2)
 # ---- amendment 1 (9 Dec 2026): response classes, coverage policy, bounded retries, refusal, counting --------------------------------------------
 import hashlib, rev_coverage as RC
-RF.AMEND = T / "amend1.json"
 N = 40
 INFO = [{"ident": 10 + a, "symbols": [f"S{a}"]} for a in range(N)]
 ATT, PLAN, WAITS = {}, {}, []
