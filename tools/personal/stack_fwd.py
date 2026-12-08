@@ -38,6 +38,8 @@ EXCH = RES / "nse-bhavcopy"
 SECTOR_TABLE = ROOT / "backend" / "data" / "nifty500.csv"
 REFIT_EVERY = 13
 AMEND = ROOT / "docs" / "forecasting" / "preregistration-stack-fwd-v1-amendment-1.json"
+AMEND2 = ROOT / "docs" / "forecasting" / "preregistration-stack-fwd-v1-amendment-2.json"
+INCIDENT = RES / "breadth-incident-20261208"
 
 
 def canon(o) -> str:
@@ -91,6 +93,38 @@ def amendment() -> dict:
     assert canon({k: v for k, v in a.items() if k != "sha256"}) == a["sha256"], "amendment hash"
     assert a["parent_sha256"] == registration()["sha256"], "amendment parent"
     return a
+
+
+def amendment2() -> dict | None:
+    """amendment 2 (breadth incident, 8 Dec 2026), hash-linked to amendment 1; None while it is not recorded (emit then refuses: fail closed)."""
+    if not AMEND2.exists():
+        return None
+    a = json.loads(AMEND2.read_text())
+    assert canon({k: v for k, v in a.items() if k != "sha256"}) == a["sha256"], "amendment 2 hash"
+    assert a["parent_sha256"] == amendment()["sha256"], "amendment 2 parent"
+    return a
+
+
+def amend2():
+    """Amendment 2: the live as-of breadth (registered A1 feature) is computed for the live origin, and a model-input gate must qualify every issue.
+    Recorded once, before the first issue it governs; the text is in AMENDMENT_2 (stack_live_inputs.amendment_text) so v1 and v2 state one policy."""
+    import stack_live_inputs as SL
+    if AMEND2.exists():
+        raise SystemExit("amendment 2 exists; never rewritten")
+    a = SL.amendment_text(study="STACK_FWD_v1", parent_sha256=amendment()["sha256"], journal="stack-fwd", code_file=Path(__file__),
+                          evaluation_not_before="2029-11-26")
+    a["sha256"] = canon(a)
+    AMEND2.write_text(json.dumps(a, indent=1))
+    from app.forecast.hindcast import Ledger
+    OUT.mkdir(parents=True, exist_ok=True)
+    Ledger(OUT / "predictions.ndjson").append(SL.classification_note(OUT, a))   # hash-chained classification of earlier issues; no record changed
+    print("amendment 2", a["sha256"])
+
+
+def qualify_inputs(**kw) -> dict:
+    """the model-input gate (stack_live_inputs.gate); a seam so the isolated scenario tests can run without the real data context."""
+    import stack_live_inputs as SL
+    return SL.gate(**kw)
 
 
 def registration() -> dict:
@@ -259,7 +293,13 @@ def _emit() -> dict:
     import range_iv_shadow as RV
     from app.forecast import pitroster as PR
     from app.forecast.hindcast import Ledger
-    reg = registration(); am = amendment()
+    import stack_live_inputs as SL
+    reg = registration(); am1 = amendment(); am = amendment2()
+    if am is None:
+        return {"records_written": 0, "reason": "AMENDMENT_REQUIRED: STACK_FWD_v1 amendment 2 (live as-of breadth + input gate) is not recorded; nothing issued (fail closed)"}
+    why = SL.code_check(am)
+    if why:
+        return {"records_written": 0, "reason": why}
     OUT.mkdir(parents=True, exist_ok=True)
     c = L.ctx()
     dates = list(c["bp"].dates)
@@ -288,6 +328,8 @@ def _emit() -> dict:
     if not members:
         return {"origin": origin, "records_written": 0, "reason": "EMPTY_ROSTER: no member has an exchange close at the origin"}
     work = build_features(origin, members)
+    br = SL.live_breadth(c, i)                                  # amendment 2: the registered as-of breadth for the live origin (A1's table ends 2026-10-19)
+    SL.set_live_breadth(work, origin, br["value"])
     # refit rule (registration): fit at the first emit, then reuse until REFIT_EVERY counted origins have been issued since that fit
     idx_p = OUT / "models" / "index.json"
     idx = json.loads(idx_p.read_text()) if idx_p.exists() else []
@@ -301,14 +343,23 @@ def _emit() -> dict:
         meta = pd.read_csv(work / "rows.csv.gz")
         fam = json.loads((work / "families.json").read_text())
         Z, _ = A.design(d_["X"], meta, fam, list(d_["names"]), list(fam))
+        new_fit = False
     else:
         blob, Z, meta = fit_models(work, i)
         h = hashlib.sha256(blob).hexdigest()
+        new_fit = True
+    mdl = pickle.loads(blob)
+    # amendment 2: qualify the actual live matrix, design and model before anything is written; a hard failure refuses the issue
+    gr = qualify_inputs(study="STACK_FWD_v1", work=work, c=c, origin=origin, i=i, members=len(members), Z=Z, meta=meta, mdl=mdl, blob=blob, h=h, amendment_sha256=am["sha256"])
+    gsha = SL.write_receipt(OUT, gr)
+    if gr["status"] != "QUALIFIED":
+        import model_input_gate as G
+        return {"origin": origin, "records_written": 0, "reason": G.failure_reason(gr), "gate_receipt_sha256": gsha}
+    if new_fit:                                                 # a model fitted in this run is kept only once its issue is qualified
         (OUT / "models").mkdir(exist_ok=True)
         (OUT / "models" / f"{h}.pkl").write_bytes(blob)
         idx.append({"sha256": h, "fitted_for_origin": origin, "counted_at_fit": counted_now, "fitted_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")})
         idx_p.write_text(json.dumps(idx, indent=1))
-    mdl = pickle.loads(blob)
     import agg_all_signals_a1 as A
     live = (meta["origin"] == origin).to_numpy()
     ridge = A.rpred(mdl["ridge"], Z[live])
@@ -327,6 +378,7 @@ def _emit() -> dict:
     issue_id = hashlib.sha256(f"{origin}|{written.isoformat()}".encode()).hexdigest()[:16]
     for pid in partial:                                         # amendment 1: an interrupted issue is closed, never counted, never scored
         led.append({"kind": "ISSUE_ABANDONED", "origin": origin, "issue_id": pid, "noted_utc": written.isoformat(timespec="seconds")})
+    assert am1["sha256"] == am["parent_sha256"]
     for k in range(len(a_live)):
         led.append({"kind": "FORECAST", "candidate_version": "STACK_FWD_v1", "registration_sha256": reg["sha256"], "amendment_sha256": am["sha256"], "issue_id": issue_id, "origin": origin, "a": int(a_live[k]),
                     "ident": info[int(a_live[k])]["ident"], "symbol": info[int(a_live[k])]["symbols"][-1], "stack_pp": float(stack[k]), "stack_rank_pct": float(rk[k]),
@@ -340,7 +392,10 @@ def _emit() -> dict:
     (OUT / "inputs").mkdir(exist_ok=True)
     if not (OUT / "inputs" / f"sector-table-{st_sha}.csv").exists():
         (OUT / "inputs" / f"sector-table-{st_sha}.csv").write_bytes(st_bytes)
-    inputs = {"panel_last_session": origin, "frozen_id_map": idm, "insider_feed": insider_feed_status(), "sector_table": {"path": "backend/data/nifty500.csv", "sha256": st_sha}, "exchange_file": xf.name, "exchange_sha256": hashlib.sha256(xf.read_bytes()).hexdigest(),
+    inputs = {"panel_last_session": origin, "frozen_id_map": idm, "asof_breadth": br,
+              "input_gate": {"status": gr["status"], "receipt_sha256": gsha, "warnings": sorted({w["check"] for w in gr["warnings"]}), "live_feature_sha256": gr["live_feature_sha256"],
+                             "live_design_sha256": gr["live_design_sha256"], "gate_code_sha256": gr.get("gate_code_sha256"), "flagged_rows": SL.flagged_rows(gr)},
+              "emit_file_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), "insider_feed": insider_feed_status(), "sector_table": {"path": "backend/data/nifty500.csv", "sha256": st_sha}, "exchange_file": xf.name, "exchange_sha256": hashlib.sha256(xf.read_bytes()).hexdigest(),
               "exchange_file_mtime_utc": dt.datetime.fromtimestamp(xf.stat().st_mtime, dt.timezone.utc).isoformat(timespec="seconds")}
     led.append({"kind": "ISSUE_COMPLETE", "origin": origin, "issue_id": issue_id, "records": int(len(a_live)), "grade": grade, "model_sha256": h, "amendment_sha256": am["sha256"],
                 "inputs": inputs})
@@ -385,15 +440,23 @@ def status() -> dict:
         if r.get("kind") == "FORECAST":
             by[(r["origin"], r["grade"])] = by.get((r["origin"], r["grade"]), 0) + 1
     comp = [r for r in recs if r.get("kind") == "ISSUE_COMPLETE"]
+    pro = [r for r in comp if r["grade"] == "PROSPECTIVE"]
+    import stack_live_inputs as SL
+    am_ = amendment2() if AMEND2.exists() else None
+    qual = lambda r: SL.qualified(r, am_)   # noqa: E731
     return {"origins": [{"origin": k[0], "grade": k[1], "records": v} for k, v in sorted(by.items())],
-            "complete_issues": [{"origin": r["origin"], "grade": r["grade"], "records": r["records"]} for r in comp],
+            "complete_issues": [{"origin": r["origin"], "grade": r["grade"], "records": r["records"], "input_gate": (r.get("inputs") or {}).get("input_gate", {}).get("status", "NONE (before amendment 2)")} for r in comp],
             "abandoned_issues": sum(1 for r in recs if r.get("kind") == "ISSUE_ABANDONED"),
-            "counted_origins": len({r["origin"] for r in comp if r["grade"] == "PROSPECTIVE"}), "needed": 156, "outcomes_recorded": outs,
+            "classification": {k: v for n in recs if n.get("kind") == "AMENDMENT_NOTE" for k, v in n["classification"].items()},
+            "counted_origins": len({r["origin"] for r in pro if qual(r)}),
+            "counting_rule": "amendment 2: an origin counts for the primary evaluation only with a PROSPECTIVE complete issue whose input gate QUALIFIED",
+            "prospective_issued_before_amendment_2": sorted({r["origin"] for r in pro if not qual(r)}),
+            "prospective_issued_all": len({r["origin"] for r in pro}), "needed": 156, "outcomes_recorded": outs,
             "evaluation": "once, after 156 counted origins have matured; not before 2029-11-26; no IC or outcome is shown before then"}
 
 
 if __name__ == "__main__":
     cmd = sys.argv[1]
-    out = {"register": register, "amend": amend, "emit": emit, "score": score, "status": status}[cmd]()
+    out = {"register": register, "amend": amend, "amend2": amend2, "emit": emit, "score": score, "status": status}[cmd]()
     if out is not None:
         print(json.dumps(out, default=str))

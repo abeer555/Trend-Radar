@@ -42,6 +42,17 @@ def scenarios(tmp_path_factory):
 
 
 EXPECTED = [
+    "gate code or a threshold changed after the amendment -> refused GATE_CHANGED, nothing written",
+    "an issue whose receipt carries an unpinned gate hash is not counted",
+    "recording the amendment appended one hash-chained AMENDMENT_NOTE classifying the earlier issues; status surfaces it",
+    "breadth incident: amendment 1 not recorded -> emit refused (fail closed), nothing written",
+    "amendment 1 verifies, links to the v2 registration and records the breadth-section hash",
+    "input gate hard failure -> refused, nothing written, receipt kept, the model fitted in the refused run is not kept",
+    "the gate saw the live breadth already written into the live rows (never the missing value) and the amendment hash",
+    "after the gate passes the origin issues; ISSUE_COMPLETE binds the breadth, the gate receipt and amendment 1",
+    "the refused run left the origin issuable: no ISSUE_ABANDONED and no FORECAST from the refused attempt",
+    "counting (amendment 1): a PROSPECTIVE issue without a QUALIFIED gate (as 2026-12-04) is listed, kept and not counted",
+    "live-breadth code changed after the amendment -> refused, nothing written",
     "v2 registration hash verifies and links to v1 and its amendment 1",
     "pilot-time fit on a LATE origin (as in the live journal)",
     "first eligible Friday before the next open -> PROSPECTIVE, REUSING the pilot-time model (v1 + amendment 1)",
@@ -98,3 +109,16 @@ def test_every_scenario_ran(scenarios):
 def test_scenario(scenarios, name):
     ok, detail = scenarios[name]
     assert ok, detail
+
+
+def test_default_amendment_paths_point_at_each_studys_own_file():
+    """regression (8 Dec 2026): v2 inherits an unused constant AMEND = v1's amendment-1 path from v1; the v2 breadth amendment must use its own path."""
+    sys.path.insert(0, str(ROOT / "tools/personal"))
+    import stack_fwd as V1
+    import stack_fwd_v2 as V2
+    assert V2.AMEND_V2.name == "preregistration-stack-fwd-v2-amendment-1.json"
+    assert V1.AMEND2.name == "preregistration-stack-fwd-v1-amendment-2.json" and V1.AMEND.name == "preregistration-stack-fwd-v1-amendment-1.json"
+    for mod, getter, parent in ((V1, V1.amendment2, lambda: V1.amendment()["sha256"]), (V2, V2.amendment, lambda: V2.registration()["sha256"])):
+        a = getter()
+        if a is not None:                                       # once recorded, the real file must verify against its own parent
+            assert a["parent_sha256"] == parent() and a["candidate_version"] == ("STACK_FWD_v1" if mod is V1 else "STACK_FWD_v2")

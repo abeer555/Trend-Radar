@@ -1,0 +1,96 @@
+{
+ "schema": "TR_PREREGISTRATION_AMENDMENT",
+ "candidate_version": "STACK_FWD_v2",
+ "amendment": 1,
+ "parent_sha256": "2f26cada16079b29c3b8f4f4a7a326018b3575bf07b363c879c0bb55f57bbc7d",
+ "recorded_utc": "2026-12-08T06:04:16+00:00",
+ "authorisation": "owner directive of 8 Dec 2026 (research-to-production equivalence), Part I section 2 item 1 and Part II section 5: the minimal hash-linked amendment correcting the confirmed live-breadth implementation defect",
+ "state_at_amendment": {
+  "prospective_complete_origins": [
+   "2026-12-04"
+  ],
+  "other_forecast_origins": [],
+  "outcomes_recorded": 0,
+  "outcomes_inspected": "none; no outcome of an affected origin has matured (2026-12-04 exits on or after 2027-01-04)"
+ },
+ "defect": "A1's stage_features takes the CONTEXT feature asof_breadth from the frozen liquid-250 issuance table (TR_LIQUID250_ISSUANCE_V1), whose last origin is 2026-10-19; for every later (live) origin the lookup returned None -> NaN, and A1's design() maps a missing context value to 0. Training rows always carried the computed value (0.040-0.956, mean 0.572), so the issued live rankings ran with a value outside the training support. The ridge member is unaffected in rank (the context enters additively); the GBT member routes every live row through the lowest-breadth branches.",
+ "evidence": {
+  "sensitivity": {
+   "file": "research/breadth-incident-20261208/sensitivity.json",
+   "sha256": "32aaac27c3e350811aadb8bb2f9f78972d6d089f0c8150c24ef28fd8f6ab90c0"
+  },
+  "parity": {
+   "file": "research/breadth-incident-20261208/parity.json",
+   "sha256": "7d5337f292fda691c272b66f00df8afc072fc66be6169b3fbc8b15011a85da6f"
+  },
+  "unheld_sessions": {
+   "file": "research/breadth-incident-20261208/unheld_sessions.json",
+   "sha256": "0f4de55eb996aa47ad71cb4b56806fac0b62f0b1054be5b85c017df6e7d44192",
+   "reading": "19 exchange sessions (special/weekend sessions, e.g. 2026-02-01 and the 2026-11-08 Muhurat) are not held as files; the archive panel's PREVCLOSE chain omits their returns in training and live alike (the registered CLOCKFIX known deviation); not a train/serve difference and not changed here"
+  },
+  "incident": {
+   "file": "research/breadth-incident-20261208/incident.json",
+   "sha256": "7faa967d1133a05f937181fac5e2f862c5985208040491ee891aeedab6bc5b69"
+  },
+  "gate_replay": {
+   "file": "research/breadth-incident-20261208/gate_replay.json",
+   "sha256": "42dd94baaec06e629a82e71db7ebebe9907fefd0a63071a1155484e193bcbf89"
+  },
+  "summary": "independent breadth reference (breadth_reference.py, no pitroster/panelfeat import) equals the frozen table at 773/773 origins (max difference 0) and the production function at every live session 2026-10-21..2026-12-04; the issued 2026-12-04 records are reproduced exactly (max difference 0.0) from the preserved emit builds with breadth NaN -> 0; with the as-of value 0.5021 the issued ranking's Spearman is -0.059 (v1) / -0.011 (v2), top-20 overlap 0 / 1 of 20"
+ },
+ "parts": {
+  "A": "change_inputs (the live breadth)",
+  "B": "change_gate (the model-input gate)",
+  "C": "change_counting (corrected epoch)",
+  "D": "sensitivities (S1, S2)",
+  "authority": "A: directive Part I s2 item 1 / Part II s5; B: Part I s2 item 4 and Part III s10 ('every live forecasting model must validate its required inputs before inference and before publication'); C and D: Part I s2 item 2 and Part II s6 (pre-outcome incident classification and scientific-continuity treatment)"
+ },
+ "change_inputs": "for the live origin, asof_breadth is computed with the registered definition (pitroster.roster_at over every exchange identity, liquid_top 250, min_observed 120; pitroster.peer_breadth over the identity-indexed archive-panel mom63; share > 0 among finite) and written into the live rows of the build after A1's unchanged stage_features; frozen-origin rows are never touched; a value that cannot be computed stays missing and the issue is refused (it is never replaced by a number or clipped)",
+ "change_gate": "before any record is written, the model-input gate (tools/personal/model_input_gate.py via stack_live_inputs.gate) checks the actual live matrix, design and frozen model. HARD failures (refuse the issue, write nothing to the journal, append a receipt to input-gate-receipts.ndjson): feature/family schema, live population, live session, rows after the origin, stale benchmark, a missing or non-shared context input, breadth differing from the independent reference, values outside their validity domain, gross unit/column errors, a PRICE/VOL feature missing on more than 5% of live rows (fewer rows: the warning ROWS_OUTSIDE_TRAINING_SUPPORT), historical parity of CONTEXT and PRICE/VOL against the frozen A1 matrix, required sources stale or future-dated, non-finite design, rank/indicator ranges, missing-value substitution in the design, model bytes and input dimension. WARNINGS (recorded in the receipt and ISSUE_COMPLETE, never alter a score; no abstention rule is added): context outside the training support, coverage or distribution shifts, stale optional sources (INSIDER feed for v1, the fixed ORDERS research file), unusual ridge/GBT disagreement. A refused origin is a missed origin: not counted, never backdated, like any other refused input. QUALIFIED means 'passed the hard input checks, warnings listed'; it is not a claim that every input is valid (v1 still reads the dead INSIDER feed and both read the fixed ORDERS file). The gate code and its thresholds are pinned (code.pinned): emit refuses GATE_CHANGED if any pinned file differs, and status counts an issue only when its receipt carries the pinned gate hash; any change needs a new amendment",
+ "change_counting": "the primary evaluation population is the CORRECTED EPOCH: an origin counts only with a PROSPECTIVE complete issue whose ISSUE_COMPLETE records input_gate status QUALIFIED with the pinned gate_code_sha256. This is decided before any affected outcome has matured and does not depend on outcomes. The corrected epoch is not the original untouched study: the original implementation produced one counted origin (2026-12-04) under a different input mechanism",
+ "treatment_of_earlier_records": {
+  "2026-12-04": "kept unchanged, grade PROSPECTIVE as issued; classified PROSPECTIVE_DEFECTIVE_INPUT by a hash-chained AMENDMENT_NOTE appended to the journal when this amendment is recorded (no record is changed); not in the primary population; scored by the unchanged scorer like every complete issue; reported once, at the evaluation, as sensitivity S1",
+  "2026-11-20": "v1 only: LATE pipeline test, never counted, never scored (amendment 1); also built with breadth NaN -> 0",
+  "never_pooled_as_one_mechanism": "pre- and post-amendment records are never pooled as if their inputs were identical",
+  "diagnostic_counterfactual": "the corrected 2026-12-04 reconstruction (breadth-incident-20261208/incident.json) is a diagnostic, never a replacement forecast; it is not written to the journal"
+ },
+ "sensitivities": {
+  "statistic": "as the registered primary: mean over origins of the within-origin Spearman correlation between stack_pp and the realised target over that origin's scored (resolved) rows; reported with the registered conservative stack interval; descriptive, no test, no claim",
+  "S1": "the corrected-epoch origins PLUS 2026-12-04 as issued (all of its scored rows; no row dropped)",
+  "S2": "the corrected-epoch origins, each without the rows its own gate receipt flags (ROWS_INELIGIBLE_UNDER_TRAINING_RULE and ROWS_OUTSIDE_TRAINING_SUPPORT); the flagged issuer ids are copied into ISSUE_COMPLETE.inputs.input_gate.flagged_rows, so the list is in the hash chain"
+ },
+ "rows_flagged_by_the_gate": "rows the gate lists as ROWS_INELIGIBLE_UNDER_TRAINING_RULE (e.g. on 2026-12-04: 9 of 239: five with a split or bonus inside the 253-session window confirmed by the exchange Bc lists (HDFCAMC, LICI, CUPID, CAMS, TDPOWERSYS), one daily move of -36% with no corporate-action record (POLICYBZR, unconfirmed), three listings younger than 252 sessions) or ROWS_OUTSIDE_TRAINING_SUPPORT are issued and scored as registered (the roster rule is unchanged); the evaluation adds one pre-specified descriptive sensitivity S2. Whether the live roster should require the historical eligibility rule is an owner decision (a method change, not part of this amendment)",
+ "effective_boundary": "the first issue written after recorded_utc; the next eligible origin is Friday 2026-12-11",
+ "evaluation": "unchanged rule; 156 counted origins are now counted from the corrected epoch, so with no missed week the 156th counted origin is 2029-11-30 (one week later than with 2026-12-04 counted) and the evaluation follows its maturity (about early January 2030); the registered floor (2029-11-30) is unchanged and no longer binding",
+ "power_and_multiplicity": "power at 156 corrected origins is unchanged (about 0.61 at a true IC 0.05, 0.27 at 0.03); one primary test per study as registered; the 2026-12-04 sensitivity is descriptive and carries no test",
+ "comparability": "STACK_FWD_v1 and STACK_FWD_v2 receive the identical correction, gate and counting rule; v2-vs-v1 descriptive comparisons use common counted origins only; the cohorts stay separate and are never pooled",
+ "why_amendment_not_new_registration": "the registrations name the A1 53-feature design 'unchanged code, output redirected', and that code cannot supply asof_breadth after the frozen table's last origin (2026-10-19): a gap in the registered method's live implementation, not a different method. Every training row carried the computed value and the frozen models are unaffected; the amendment supplies the feature by its own registered definition",
+ "unchanged": "score definition, features and their code (A1 stage_features/design), models and their bytes (reused), refit cadence (its counter keeps the amendment-1 definition: every 13 PROSPECTIVE complete issues, 2026-12-04 included; it does not define the primary population), roster, origin and grade rules, target and scorer, decision rule",
+ "known_limitations_not_changed": [
+  "v1: INSIDER family reads zero after the feed ended (~1 May 2026), as registered (v2 removes it)",
+  "v1/v2: the ORDERS family reads a fixed research file whose last event is 2026-11-02; later origins read 'no event' (recorded as a gate warning; not corrected here)",
+  "v1/v2: refits only ever see the frozen benchmark grid (last origin 2026-10-19); newer matured origins are not added (recorded; not changed here)"
+ ],
+ "code": {
+  "breadth_section_sha256": "2b4cee7cae5411db14c0afaa907e4ba8b31676697b9e6aef3ade49a10cd2d70a",
+  "emit_file": {
+   "path": "tools/personal/stack_fwd_v2.py",
+   "sha256": "dab2fdf8f94a489dadf535f3594e1fd660549bcd06c3334250bd8bc441da78fd"
+  },
+  "stack_live_inputs": "5606efbf5a976b496e6fd0c308e72b3f38c0bf0b173a098f59477f383237e200",
+  "model_input_gate": "4e3be8e45c318fcf2669ba925883ca2ddf20edc7d2f56c5d8bfd606598be21b5",
+  "breadth_reference": "a107e228036bdda159e6bec89a70cf21427cb8b0827ee41b991339e91613e479",
+  "agg_all_signals_a1": "0f7c2b3f4b684b09f89177c1a74ae9f27ead6ecc32f4eda12183b609fb8399de",
+  "liquid250_benchmark_20261125": "7d822a9f1e00d22631b8af4999b7d9876cc1f1ecf557a14420885e5800ec106c",
+  "pitroster": "646ce666727e0f75af35949c97d01dad218ea3fc0bf197206de81377c9043159",
+  "pinned": {
+   "model_input_gate": "4e3be8e45c318fcf2669ba925883ca2ddf20edc7d2f56c5d8bfd606598be21b5",
+   "stack_live_inputs": "5606efbf5a976b496e6fd0c308e72b3f38c0bf0b173a098f59477f383237e200",
+   "breadth_reference": "a107e228036bdda159e6bec89a70cf21427cb8b0827ee41b991339e91613e479"
+  },
+  "enforced_at_emit": "breadth_section_sha256 and every file in 'pinned' (emit refuses BREADTH_SECTION_CHANGED / GATE_CHANGED); the emit file's hash is recorded in every ISSUE_COMPLETE; the other hashes are provenance"
+ },
+ "breadth_section_sha256": "2b4cee7cae5411db14c0afaa907e4ba8b31676697b9e6aef3ade49a10cd2d70a",
+ "outcome_access": "no outcome, label or realised return after 2026-10-19 and no sealed record was read to make or check this amendment (held exchange files after 2026-12-04 exist, e.g. 2026-12-07, but no return was computed from them)",
+ "sha256": "b7d94c32b06552571e84916edad55ce482e37b5da2fcaa80695e67aecac5a1ce"
+}

@@ -35,7 +35,8 @@ from app.forecast import pitroster as PR  # noqa: E402
 
 for p in (SF.OUT, SF.EXCH):
     assert str(p).startswith(str(T)), p
-SF.REG = T / "prereg.json"
+DEFAULT_AMEND_V2 = SF.AMEND_V2
+SF.REG, SF.AMEND_V2 = T / "prereg.json", T / "amend.json"
 SF.EXCH.mkdir(parents=True, exist_ok=True)
 results: dict = {}
 
@@ -67,8 +68,8 @@ PR.roster_at = lambda V, i, liquid_top=250, min_observed=120: {"members": state[
 def fake_build(origin, members):
     w = SF.OUT / "work"
     w.mkdir(parents=True, exist_ok=True)
-    X = np.arange(len(members), dtype=float)[:, None]
-    np.savez_compressed(w / "features.npz", X=X, names=np.array(["mom12_1"]))
+    X = np.column_stack([np.arange(len(members), dtype=float), np.full(len(members), np.nan)])     # asof_breadth missing, as A1 leaves it for a live origin
+    np.savez_compressed(w / "features.npz", X=X, names=np.array(["mom12_1", "asof_breadth"]))
     pd.DataFrame({"origin": origin, "i": len(state["dates"]) - 1, "a": members, "y": np.nan}).to_csv(w / "rows.csv.gz", index=False)
     (w / "families.json").write_text(json.dumps({"PRICE": ["mom12_1"]}))
     return w
@@ -81,12 +82,30 @@ def fake_fit(work, s):
     meta = pd.read_csv(work / "rows.csv.gz")
     Z = np.load(work / "features.npz")["X"]
     fits.append(s)
-    blob = pickle.dumps({"ridge": (np.array([1.0]), np.array([0.0]), 0.0), "gbt": FakeGBT(), "alpha": 1, "train_rows": 10, "last_train_origin_i": s})
+    blob = pickle.dumps({"ridge": (np.array([1.0, 0.0]), np.array([0.0, 0.0]), 0.0), "gbt": FakeGBT(), "alpha": 1, "train_rows": 10, "last_train_origin_i": s})
     return blob, Z, meta
 
 
 real_build = SF.build_features
 SF.build_features, SF.fit_models = fake_build, fake_fit
+import stack_live_inputs as SL  # noqa: E402
+SL.live_breadth = lambda c, i: {"value": 0.5, "members": N, "definition": "fake"}
+GATE = {"fail": False, "seen": []}
+
+
+def fake_qualify(**kw):
+    """stands in for the real gate (its real-data acceptance is gate_replay_20261208.py and test_model_input_gate.py); records what it was given."""
+    X = np.load(kw["work"] / "features.npz", allow_pickle=True)
+    live = (kw["meta"]["origin"] == kw["origin"]).to_numpy()
+    GATE["seen"].append({"origin": kw["origin"], "breadth": X["X"][live, list(X["names"]).index("asof_breadth")].tolist(), "amendment": kw.get("amendment_sha256")})
+    hard = [{"check": "CONTEXT_MISSING", "feature": "asof_breadth"}] if GATE["fail"] else []
+    return {"schema": "TR_MODEL_INPUT_GATE_V1", "study": kw["study"], "origin": kw["origin"], "status": "FAILED" if hard else "QUALIFIED", "hard_failures": hard,
+            "warnings": [{"check": "SOURCE_STALE", "source": "orders_events"}], "info": {}, "live_feature_sha256": "f", "live_design_sha256": "d",
+            "model_sha256": kw["h"], "amendment_sha256": kw.get("amendment_sha256"), "receipt_sha256": "r-" + kw["origin"] + str(len(GATE["seen"])),
+            "gate_code_sha256": SL.pinned_code()["model_input_gate"]}
+
+
+SF.qualify_inputs = fake_qualify
 A.design = lambda X, meta, fam, names, use: (np.asarray(X, float), 1)
 
 
@@ -118,7 +137,12 @@ def bodies(name="predictions.ndjson"):
 FakeDT.NOW = dt.datetime(2026, 11, 25, 12, 0, tzinfo=dt.timezone.utc)
 SF.register()
 reg = SF.registration()
-am = {"sha256": reg["sha256"]}
+r = emit_for("2026-11-20", "2026-11-23T10:00:00")
+check("breadth incident: amendment 1 not recorded -> emit refused (fail closed), nothing written",
+      "AMENDMENT_REQUIRED" in r.get("reason", "") and not (SF.OUT / "predictions.ndjson").exists() and not GATE["seen"], r.get("reason"))
+SF.amend()
+am = SF.amendment()
+check("amendment 1 verifies, links to the v2 registration and records the breadth-section hash", am["parent_sha256"] == reg["sha256"] and am["breadth_section_sha256"] == SL.breadth_section_sha256(), am["sha256"])
 v1 = json.loads((ROOT / "docs/forecasting/preregistration-stack-fwd-v1.json").read_text())["sha256"]
 a1 = json.loads((ROOT / "docs/forecasting/preregistration-stack-fwd-v1-amendment-1.json").read_text())["sha256"]
 check("v2 registration hash verifies and links to v1 and its amendment 1", reg["parent"] == {"version": "STACK_FWD_v1", "registration_sha256": v1, "amendment_1_sha256": a1})
@@ -203,6 +227,50 @@ check("refusals wrote nothing", len(bodies()) == n0)
 r = emit_for("2027-04-02", "2027-04-03T10:00:00")
 check("the refused origin issues normally once inputs are complete and the lock is free", r.get("grade") == "PROSPECTIVE", r.get("grade"))
 
+# breadth incident (8 Dec 2026): live breadth set before the gate; a hard gate failure refuses, writes nothing, keeps a receipt and no new model
+idx_p = SF.OUT / "models" / "index.json"
+n_idx, n_b, nf = len(json.loads(idx_p.read_text())), len(bodies()), len(fits)
+GATE["fail"], SF.REFIT_EVERY = True, 1                          # a refit is due in this run
+r = emit_for("2027-04-23", "2027-04-24T10:00:00")
+GATE["fail"], SF.REFIT_EVERY = False, 13
+rec = [json.loads(x) for x in (SF.OUT / "input-gate-receipts.ndjson").read_text().splitlines() if x.strip()]
+check("input gate hard failure -> refused, nothing written, receipt kept, the model fitted in the refused run is not kept",
+      "INPUT_GATE_FAILED" in r.get("reason", "") and "CONTEXT_MISSING" in r["reason"] and len(bodies()) == n_b and len(fits) == nf + 1
+      and len(json.loads(idx_p.read_text())) == n_idx and rec[-1]["status"] == "FAILED" and rec[-1]["origin"] == "2027-04-23", r)
+check("the gate saw the live breadth already written into the live rows (never the missing value) and the amendment hash",
+      GATE["seen"][-1]["breadth"] == [0.5] * N and GATE["seen"][-1]["amendment"] == SF.amendment()["sha256"], GATE["seen"][-1])
+r = emit_for("2027-04-23", "2027-04-24T11:00:00")
+comp = [b for b in bodies() if b.get("kind") == "ISSUE_COMPLETE" and b["origin"] == "2027-04-23"]
+fc = [b for b in bodies() if b.get("kind") == "FORECAST" and b["origin"] == "2027-04-23"]
+check("after the gate passes the origin issues; ISSUE_COMPLETE binds the breadth, the gate receipt and amendment 1",
+      (r.get("grade") == "PROSPECTIVE" and len(comp) == 1
+      and comp[0]["inputs"]["input_gate"]["status"] == "QUALIFIED" and comp[0]["inputs"]["asof_breadth"]["value"] == 0.5 and comp[0]["amendment_sha256"] == SF.amendment()["sha256"]
+      and all(b["amendment_sha256"] == SF.amendment()["sha256"] for b in fc) and len(fc) == N), comp[0].get("inputs", {}).get("input_gate") if comp else r)
+check("the refused run left the origin issuable: no ISSUE_ABANDONED and no FORECAST from the refused attempt",
+      not any(b.get("kind") == "ISSUE_ABANDONED" and b["origin"] == "2027-04-23" for b in bodies()))
+H.Ledger(SF.OUT / "predictions.ndjson").append({"kind": "ISSUE_COMPLETE", "origin": "2027-06-04", "issue_id": "legacy", "records": N, "grade": "PROSPECTIVE", "inputs": {}})
+st = SF.status()
+check("counting (amendment 1): a PROSPECTIVE issue without a QUALIFIED gate (as 2026-12-04) is listed, kept and not counted",
+      "2027-06-04" in st["prospective_issued_before_amendment_1"] and st["counted_origins"] == st["prospective_issued_all"] - 1, st)
+orig_sec = SL.breadth_section_sha256
+SL.breadth_section_sha256 = lambda: "0" * 64
+n_b = len(bodies())
+r = emit_for("2027-04-30", "2027-05-01T10:00:00")
+SL.breadth_section_sha256 = orig_sec
+check("live-breadth code changed after the amendment -> refused, nothing written", "BREADTH_SECTION_CHANGED" in r.get("reason", "") and len(bodies()) == n_b, r.get("reason"))
+orig_pin = SL.pinned_code
+SL.pinned_code = lambda: {**orig_pin(), "model_input_gate": "1" * 64}
+r = emit_for("2027-04-30", "2027-05-01T10:00:00")
+SL.pinned_code = orig_pin
+check("gate code or a threshold changed after the amendment -> refused GATE_CHANGED, nothing written", "GATE_CHANGED" in r.get("reason", "") and len(bodies()) == n_b, r.get("reason"))
+H.Ledger(SF.OUT / "predictions.ndjson").append({"kind": "ISSUE_COMPLETE", "origin": "2027-06-11", "issue_id": "foreign-gate", "records": N, "grade": "PROSPECTIVE",
+                                                 "inputs": {"input_gate": {"status": "QUALIFIED", "gate_code_sha256": "2" * 64}}})
+st2 = SF.status()
+check("an issue whose receipt carries an unpinned gate hash is not counted", st2["counted_origins"] == st["counted_origins"] and "2027-06-11" in st2["prospective_issued_before_amendment_1"], st2["counted_origins"])
+notes = [b for b in bodies() if b.get("kind") == "AMENDMENT_NOTE"]
+check("recording the amendment appended one hash-chained AMENDMENT_NOTE classifying the earlier issues; status surfaces it",
+      len(notes) == 1 and notes[0]["amendment_sha256"] == SF.amendment()["sha256"] and notes[0]["records_changed"] == 0 and isinstance(st2["classification"], dict), notes)
+
 # synthetic matured scoring (fake exchange frames; nothing live is opened)
 def cm_frame(session):
     k = (dt.date.fromisoformat(session) - dt.date(2026, 1, 1)).days
@@ -234,7 +302,7 @@ check("scorer ignores the legacy record and abandoned partial records", not any(
       and sum(1 for b in bodies("outcomes.ndjson") if b["origin"] == "2027-03-19") == 0, "")
 check("re-score is idempotent", SF.score().get("scored") == 0)
 st = SF.status()
-check("status shows counts only (no outcome value)", "y" not in json.dumps(st).replace('"y', '').lower() or all(k in ("origins", "complete_issues", "abandoned_issues", "counted_origins", "needed", "outcomes_recorded", "evaluation") for k in st), list(st))
+check("status shows counts only (no outcome value)", "y" not in json.dumps(st).replace('"y', '').lower() or all(k in ("origins", "complete_issues", "abandoned_issues", "counted_origins", "needed", "outcomes_recorded", "evaluation", "counting_rule", "classification", "prospective_issued_before_amendment_1", "prospective_issued_all") for k in st), list(st))
 ok1, _, n1 = H.verify_ledger(SF.OUT / "predictions.ndjson")
 ok2, _, n2 = H.verify_ledger(SF.OUT / "outcomes.ndjson")
 check("both hash chains verify", ok1 and ok2, f"{n1} predictions, {n2} outcomes")

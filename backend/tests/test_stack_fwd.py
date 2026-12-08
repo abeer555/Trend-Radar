@@ -42,6 +42,17 @@ def scenarios(tmp_path_factory):
 
 
 EXPECTED = [
+    "gate code or a threshold changed after the amendment -> refused GATE_CHANGED, nothing written",
+    "an issue whose receipt carries an unpinned gate hash is not counted",
+    "recording the amendment appended one hash-chained AMENDMENT_NOTE classifying the earlier issues; status surfaces it",
+    "breadth incident: amendment 2 not recorded -> emit refused (fail closed), nothing written",
+    "amendment 2 verifies, links to amendment 1 and records the breadth-section hash",
+    "input gate hard failure -> refused, nothing written, receipt kept, the model fitted in the refused run is not kept",
+    "the gate saw the live breadth already written into the live rows (never the missing value) and the amendment hash",
+    "after the gate passes the origin issues; ISSUE_COMPLETE binds the breadth, the gate receipt and amendment 2",
+    "the refused run left the origin issuable: no ISSUE_ABANDONED and no FORECAST from the refused attempt",
+    "counting (amendment 2): a PROSPECTIVE issue without a QUALIFIED gate (as 2026-12-04) is listed, kept and not counted",
+    "live-breadth code changed after the amendment -> refused, nothing written",
     "registration and amendment hashes verify; amendment links to v1",
     "pilot-time fit on a LATE origin (as in the live journal)",
     "first eligible Friday before the next open -> PROSPECTIVE, REUSING the pilot-time model (v1 + amendment 1)",
