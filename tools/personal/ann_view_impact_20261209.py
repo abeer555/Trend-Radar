@@ -13,13 +13,13 @@ from app.forecast import announce as AN  # noqa: E402
 from app.forecast import pitroster as PR  # noqa: E402
 
 
-def main(ext: Path) -> dict:
+def main(ext: Path, base: Path | None = None) -> dict:
     c = L.ctx()
     bp = c["bp"]
     dates = tuple(bp.dates)
     tick_ns = tuple(t.split("#")[0] + ".NS" for t in bp.tickers)
     store_syms = {t[:-3] for t in c["p"].tickers}
-    old = AN.compute(bp, AN.load_events(L.RES / "nse-announcements", tick_ns, dates))
+    old = AN.compute(bp, AN.load_events(base or (L.RES / "nse-announcements"), tick_ns, dates))
     new = AN.compute(bp, AN.load_events(ext, tick_ns, dates))
     hist = dates.index("2026-10-19")
     out = {"historical_identical_through_2026-10-19": {f: bool(np.array_equal(old[f][:, : hist + 1], new[f][:, : hist + 1], equal_nan=True)) for f in AN.NEW_FEATURES}, "live": {}}
@@ -43,4 +43,4 @@ def main(ext: Path) -> dict:
 
 
 if __name__ == "__main__":
-    print(json.dumps(main(Path(sys.argv[1])), indent=1))
+    print(json.dumps(main(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else None), indent=1))
