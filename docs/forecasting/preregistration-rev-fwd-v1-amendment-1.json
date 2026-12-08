@@ -1,0 +1,58 @@
+{
+ "schema": "TR_PREREGISTRATION_AMENDMENT",
+ "candidate_version": "REV_FWD_v1",
+ "amendment": 1,
+ "parent_sha256": "39da05a86335cca2d53259513bdba04c5d291864ce7d2516d622a3ea5ac03ee5",
+ "recorded_utc": "2026-12-08T21:33:51+00:00",
+ "authority": "owner directive of 9 Dec 2026, Part I s2 item 2: 'A REV_FWD_v1 acquisition-quality and minimum-coverage amendment, justified and frozen before examining outcomes.'",
+ "defect": "the registration completes and counts an issue whatever share of the expected analyst responses were acquired or scorable, and it records a failed request and a genuinely absent estimate identically (UNSCORED)",
+ "change": {
+  "classification": "rev_coverage.py module docstring (ten classes; one per expected security; denominators fixed by the expected population)",
+  "policy": {
+   "acquisition_min": 0.95,
+   "scorable_min": 0.8,
+   "retries": "at most 2 further passes after (60, 300) s, retryable classes only",
+   "stale_hours": 72
+  },
+  "justification": "rev_coverage.py docstring: of three held snapshots the classifier accepts two as as-of snapshots (2026-11-25: 225/225 acquired, 0.880 scorable; 2026-12-04: 239/239, 0.862); the third (2026-11-26) was a pre-close pilot classified STALE in full, so 1 of 3 would be refused and the acquisition floor rests on two valid observations; every unscored name in the valid snapshots was structural and stable; outcome-blind evidence only",
+  "rate_limit": "a provider refusal (401/403/429) stops the run inside analyst_snapshot before any receipt; the weekly chain records an ERROR and retries in a later round (RATE_LIMITED is not reached in-run)",
+  "scoring": "only symbols classed OK_SCORABLE are scored",
+  "suspect_drop": "a name that had >= 3 analysts in its previous snapshot and now shows fewer is retried; if the drop is genuine it counts as an acquisition failure for that one week only (the next week's prior is the lower count); the 0.95 floor bounds the effect",
+  "records": "each FORECAST record carries its response class; ISSUE_COMPLETE carries the coverage receipt (sha256) and this amendment's hash",
+  "refusal": "below policy after retries: nothing written, reason COVERAGE_INSUFFICIENT (retryable by the weekly chain until the registered deadline; then the origin is MISSED, never backdated)"
+ },
+ "unchanged": [
+  "score, components and the 3-analyst rule",
+  "population, origin, grade and deadline",
+  "target and scorer",
+  "evaluation, threshold, 156 counted origins and the not-before date"
+ ],
+ "counting": "an origin counts only with a PROSPECTIVE complete issue; for an issue written after this amendment is recorded, its ISSUE_COMPLETE must carry a QUALIFIED coverage receipt under this amendment",
+ "power": "the two valid held snapshots both qualify (the pre-close pilot would be refused); at the stated power a refusal of k origins delays the evaluation by k weeks (the count of 156 is unchanged)",
+ "effective_boundary": "the first complete issue after this amendment's AMENDMENT_NOTE in the journal: origin 2026-12-11 if recorded before Fri 11 Dec 2026 18:30 IST, else the first later origin",
+ "issues_before_this_amendment": [
+  {
+   "origin": "2026-12-04",
+   "grade": "PROSPECTIVE",
+   "records": 239,
+   "scored": 206
+  }
+ ],
+ "pre_outcome_classification": {
+  "2026-12-04": "complete acquisition (239/239 responses), scorable 206/239 = 0.862; the 33 unscored are structural (10 with no analyst count and 4 with no estimates, at least 6 of these 14 ETFs; 19 with 1-2 analysts); under this policy it would QUALIFY; it stays counted as issued, no record changed"
+ },
+ "outcome_access": {
+  "outcomes_recorded_at_amendment": 0,
+  "statement": "no REV outcome was read to design this amendment"
+ },
+ "code": {
+  "pinned": {
+   "rev_coverage": "de728a6ecb3f0e3a2ef44c3e6d1efc1f3b2f1b106437dd84b06dd128e6a5662d"
+  },
+  "emit_file": {
+   "path": "tools/personal/rev_fwd.py",
+   "sha256": "4f6c18743ba7002093a47f3e22cdf092e8018fff2db1ecd267b26d45108f2a1c"
+  }
+ },
+ "sha256": "17a0bf32a0db3ea6f907637aab8babe3368b441021298a142b34879f8c7d4fc0"
+}

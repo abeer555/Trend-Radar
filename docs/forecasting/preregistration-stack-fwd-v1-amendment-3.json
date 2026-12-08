@@ -1,0 +1,64 @@
+{
+ "schema": "TR_PREREGISTRATION_AMENDMENT",
+ "candidate_version": "STACK_FWD_v1",
+ "amendment": 3,
+ "parent_sha256": "0f1d2e277d323ff18b001f5fd4e0dda861c7ec9871bf7a3d4007c2984c965f69",
+ "recorded_utc": "2026-12-08T21:33:49+00:00",
+ "authority": "owner directive of 9 Dec 2026 (final market-data reconstruction, population qualification and sustained forecasting), Part I s2 item 1: 'A narrowly scoped STACK_FWD v1/v2 eligibility amendment that aligns qualified live inference with a verified, point-in-time-valid historical eligibility rule.'",
+ "defect": "the registration issues the as-of liquid-250 roster with a finite exchange close; the models were trained on the frozen issuance (TR_LIQUID250_ISSUANCE_V1) = that roster AND panelfeat eligibility. On 2026-12-04 9 of 239 live rows were outside the training population (CAMS, CUPID, HDFCAMC, LICI, TDPOWERSYS: an unadjusted split or bonus produced a fake > 35% fall inside the 253-session window; POLICYBZR: a -36.0% day with no corporate action on record; ICICIAMC, MEESHO, SHADOWFAX: 235/242/210 of 253 bars), and the live feature ranks were taken over 239 names instead of the training definition. Reproduced from the raw exchange files by an implementation reading the raw files with its own reader (eligibility_reference_20261209.py: 3,210/3,210 historical roster rows at 13 origins, 239/239 and 240/240 live; it shares the panel calendar, identity chains and roster with production) and by protocol reviewer C2: the current eligibility mask on the as-of roster equals the frozen training issuance at 773/773 origins.",
+ "change_population": {
+  "rule": "TR_STACK_POPULATION_V1: roster (pitroster.roster_at, top 250, min_observed 120) with a finite exchange close at the origin AND panelfeat eligible at the origin; select then filter; no refill",
+  "populations": {
+   "C_context_roster": "unchanged; the registered as-of breadth is computed over it (amendment 2 code, pinned)",
+   "D_issued": "C with a finite close AND panelfeat eligible at the origin",
+   "excluded": "recorded per issue in ISSUE_COMPLETE.inputs.population with reasons; never refilled, never scored, no forecast record"
+  },
+  "cross_sectional_ranks": "over the issued rows D, exactly as at every training origin",
+  "availability_at_cutoff": "every predicate reads sessions <= the origin only (causal panelfeat); no outcome, no later corporate-action confirmation and no post-origin observation is used",
+  "historical_vs_live": "the 35% rule is the training rule's mechanical guard against unadjusted corporate actions; it also excludes genuine large moves (POLICYBZR) exactly as it did in training"
+ },
+ "unchanged": [
+  "models and their fit specification",
+  "the 53/48 features and their code",
+  "the refit schedule (a refit after 13 PROSPECTIVE complete issues since the last fit, as implemented) and the training rows (the historical issuance is already D)",
+  "target, entry and exit",
+  "the model-input gate and every pinned file of the breadth amendment",
+  "the primary statistic, threshold, number of counted origins and the not-before date"
+ ],
+ "counting": "an origin counts for the primary evaluation only with a PROSPECTIVE complete issue whose input gate QUALIFIED (breadth amendment) AND, for every ISSUE_COMPLETE that follows this amendment's AMENDMENT_NOTE in the study's hash-chained journal, ISSUE_COMPLETE.inputs.population.amendment_sha256 equal to this amendment. An issue before the note keeps its issued population: the new rule is never applied retroactively to remove observations. Emit and status fail closed when the note and this file disagree (AMENDMENT_FILE_MISSING, AMENDMENT_NOT_ANCHORED, hash).",
+ "effective_boundary": "the first complete issue written after the note; origin 2026-12-11 if recorded before Fri 11 Dec 2026 18:30 IST, else the first later origin",
+ "evaluation_coverage": {
+  "primary": "per-origin IC over each counted issue's issued rows (unchanged statistic)",
+  "sensitivity_S3": "every counted origin restricted to rows eligible under this rule (earlier issues: drop the rows their gate receipt flagged ROWS_INELIGIBLE_UNDER_TRAINING_RULE); reported beside the primary, never decisive"
+ },
+ "epoch": "same confirmation design and epoch: the change aligns serving with the registered training population; complete issues before it are listed below with their grades",
+ "issues_before_this_amendment": [
+  {
+   "origin": "2026-12-04",
+   "grade": "PROSPECTIVE",
+   "records": 239,
+   "input_gate": null
+  }
+ ],
+ "pre_outcome_classification": "the 2026-12-04 issue (already PROSPECTIVE_DEFECTIVE_INPUT: breadth) also read announcement features from the per-symbol files captured 19 Nov 2026 (no announcement after that date); recorded here, no record changed",
+ "announcement_view": "data maintenance, not a method change: from this release the per-symbol announcement files that A1's registered reader opens are extended with the records the feed published after each file's capture (ann_legacy_view.py); every historical feature through 2026-10-19 is byte-identical; an emit refuses ANNOUNCEMENT_VIEW_STALE when the view lags the synced store",
+ "power": "issued rows fall from ~239 to ~230 per origin: the per-origin IC standard error changes by about 2% (sqrt(239/230)); the stated power is unchanged",
+ "outcome_access": {
+  "outcomes_recorded_at_amendment": 0,
+  "statement": "no outcome of any forward record was read to design this amendment"
+ },
+ "evaluation_not_before": "2029-11-26",
+ "code": {
+  "pinned": {
+   "stack_population": "5950f983979fd09be5cc036cdaa83ede58bcc02c9650dc5eebcdc2348656f9f4",
+   "panelfeat": "608a1e4d6096904ed5c1501bf4ad96744c386f94931031c4a7e83f43e2d9505c",
+   "bhavpanel": "db74388396e6a2d5443038ce2a5cea8b54a7465beef11738c09538b906a086e7"
+  },
+  "emit_file": {
+   "path": "tools/personal/stack_fwd.py",
+   "sha256": "a1252893e3ced503668c07f330674f84c1ba0e4ceca8afd40e47f6296f8e98c5"
+  },
+  "reference": "tools/personal/eligibility_reference_20261209.py"
+ },
+ "sha256": "8edeab600834b2c815b2a6bc429e6ca73907265dfb8387a0cf0436682f631825"
+}
