@@ -1,0 +1,2817 @@
+{
+ "schema": "TR_FEATURE_CONTRACTS_V1",
+ "written_utc": "2026-12-08T06:07:28+00:00",
+ "outcome_free": true,
+ "features": [
+  {
+   "feature": "mom21",
+   "family": "PRICE",
+   "definition": "C_t / C_t-21 - 1 on exchange-archive panel close C (bhavpanel PREVCLOSE chain, split signature neutralised; provider-derived session calendar)",
+   "source": "research/nse-bhavcopy (exchange CM bhavcopy) + history-max (calendar)",
+   "availability_cutoff": "same session",
+   "producer": "panelfeat.compute",
+   "units": "fraction",
+   "missing_semantics": "NaN when the lookback is incomplete",
+   "legitimate_zero": "a true 0 return is possible",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    -1.0,
+    null
+   ],
+   "training_support": {
+    "coverage": 1.0,
+    "q01": -0.2924655282291401,
+    "q50": 0.007784233915294481,
+    "q99": 0.3944176037407336,
+    "min": -0.8254589226602468,
+    "max": 1.615128844555279
+   },
+   "live_20261204": {
+    "coverage": 1.0,
+    "median": 0.043708359488986215,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": {
+     "rows": 1023,
+     "rows_rel_diff_over_1e-6": 344,
+     "explained_by": "unheld special sessions omitted by the PREVCLOSE chain in training and live alike (unheld_sessions.json)"
+    }
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "mom63",
+   "family": "PRICE",
+   "definition": "C_t / C_t-63 - 1",
+   "source": "research/nse-bhavcopy (exchange CM bhavcopy) + history-max (calendar)",
+   "availability_cutoff": "same session",
+   "producer": "panelfeat.compute",
+   "units": "fraction",
+   "missing_semantics": "NaN when the lookback is incomplete",
+   "legitimate_zero": "a true 0 return is possible",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    -1.0,
+    null
+   ],
+   "training_support": {
+    "coverage": 1.0,
+    "q01": -0.4418985022177554,
+    "q50": 0.03411617942181455,
+    "q99": 0.9080103838145223,
+    "min": -0.9004535297750027,
+    "max": 5.3237986270022954
+   },
+   "live_20261204": {
+    "coverage": 1.0,
+    "median": 0.0021958975552716087,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": {
+     "rows": 1023,
+     "rows_rel_diff_over_1e-6": 511,
+     "explained_by": "unheld special sessions omitted by the PREVCLOSE chain in training and live alike (unheld_sessions.json)"
+    }
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "mom126",
+   "family": "PRICE",
+   "definition": "C_t / C_t-126 - 1",
+   "source": "research/nse-bhavcopy (exchange CM bhavcopy) + history-max (calendar)",
+   "availability_cutoff": "same session",
+   "producer": "panelfeat.compute",
+   "units": "fraction",
+   "missing_semantics": "NaN when the lookback is incomplete",
+   "legitimate_zero": "a true 0 return is possible",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    -1.0,
+    null
+   ],
+   "training_support": {
+    "coverage": 1.0,
+    "q01": -0.5251864298527634,
+    "q50": 0.0708452901211396,
+    "q99": 1.623891306314441,
+    "min": -0.933036007173028,
+    "max": 11.804123711340202
+   },
+   "live_20261204": {
+    "coverage": 1.0,
+    "median": 0.04929006470067954,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": {
+     "rows": 1023,
+     "rows_rel_diff_over_1e-6": 513,
+     "explained_by": "unheld special sessions omitted by the PREVCLOSE chain in training and live alike (unheld_sessions.json)"
+    }
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "mom12_1",
+   "family": "PRICE",
+   "definition": "C_t-21 / C_t-252 - 1 (12-1 momentum)",
+   "source": "research/nse-bhavcopy (exchange CM bhavcopy) + history-max (calendar)",
+   "availability_cutoff": "same session",
+   "producer": "panelfeat.compute",
+   "units": "fraction",
+   "missing_semantics": "NaN when the lookback is incomplete",
+   "legitimate_zero": "a true 0 return is possible",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    -1.0,
+    null
+   ],
+   "training_support": {
+    "coverage": 1.0,
+    "q01": -0.6236047611406794,
+    "q50": 0.1275996389466576,
+    "q99": 2.950589439600806,
+    "min": -0.9473517974692499,
+    "max": 25.499999999999996
+   },
+   "live_20261204": {
+    "coverage": 0.9874,
+    "median": 0.08660245136769251,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": {
+     "rows": 1023,
+     "rows_rel_diff_over_1e-6": 850,
+     "explained_by": "unheld special sessions omitted by the PREVCLOSE chain in training and live alike (unheld_sessions.json)"
+    }
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "rev5",
+   "family": "PRICE",
+   "definition": "-(C_t / C_t-5 - 1)",
+   "source": "research/nse-bhavcopy (exchange CM bhavcopy) + history-max (calendar)",
+   "availability_cutoff": "same session",
+   "producer": "panelfeat.compute",
+   "units": "fraction",
+   "missing_semantics": "NaN when the lookback is incomplete",
+   "legitimate_zero": "a true 0 return is possible",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    -1.0,
+    null
+   ],
+   "training_support": {
+    "coverage": 1.0,
+    "q01": -0.1763267065325787,
+    "q50": -0.0011501807426881339,
+    "q99": 0.15053706464706726,
+    "min": -0.7637954239569322,
+    "max": 0.6397748592870545
+   },
+   "live_20261204": {
+    "coverage": 1.0,
+    "median": -0.0026692766260341116,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": {
+     "rows": 1023,
+     "rows_rel_diff_over_1e-6": 0,
+     "explained_by": null
+    }
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "vol21",
+   "family": "PRICE",
+   "definition": "SD of daily log returns, 21 sessions (min 18)",
+   "source": "research/nse-bhavcopy (exchange CM bhavcopy) + history-max (calendar)",
+   "availability_cutoff": "same session",
+   "producer": "panelfeat.compute",
+   "units": "native",
+   "missing_semantics": "NaN when the lookback is incomplete",
+   "legitimate_zero": "a true 0 return is possible",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    0.0,
+    null
+   ],
+   "training_support": {
+    "coverage": 1.0,
+    "q01": 0.006736310703879783,
+    "q50": 0.02053639131827792,
+    "q99": 0.06213795878027494,
+    "min": 0.0,
+    "max": 0.1468252516616487
+   },
+   "live_20261204": {
+    "coverage": 1.0,
+    "median": 0.020474359848903372,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": {
+     "rows": 1023,
+     "rows_rel_diff_over_1e-6": 344,
+     "explained_by": "unheld special sessions omitted by the PREVCLOSE chain in training and live alike (unheld_sessions.json)"
+    }
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "vol63",
+   "family": "PRICE",
+   "definition": "SD of daily log returns, 63 sessions (min 55)",
+   "source": "research/nse-bhavcopy (exchange CM bhavcopy) + history-max (calendar)",
+   "availability_cutoff": "same session",
+   "producer": "panelfeat.compute",
+   "units": "native",
+   "missing_semantics": "NaN when the lookback is incomplete",
+   "legitimate_zero": "a true 0 return is possible",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    0.0,
+    null
+   ],
+   "training_support": {
+    "coverage": 1.0,
+    "q01": 0.008603876663999878,
+    "q50": 0.021814932381051415,
+    "q99": 0.054103799886830735,
+    "min": 1.7960620003758612e-06,
+    "max": 0.09696726848085321
+   },
+   "live_20261204": {
+    "coverage": 1.0,
+    "median": 0.020766578925554377,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": {
+     "rows": 1023,
+     "rows_rel_diff_over_1e-6": 511,
+     "explained_by": "unheld special sessions omitted by the PREVCLOSE chain in training and live alike (unheld_sessions.json)"
+    }
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "vol252",
+   "family": "PRICE",
+   "definition": "SD of daily log returns, 252 sessions (min 230)",
+   "source": "research/nse-bhavcopy (exchange CM bhavcopy) + history-max (calendar)",
+   "availability_cutoff": "same session",
+   "producer": "panelfeat.compute",
+   "units": "native",
+   "missing_semantics": "NaN when the lookback is incomplete",
+   "legitimate_zero": "a true 0 return is possible",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    0.0,
+    null
+   ],
+   "training_support": {
+    "coverage": 1.0,
+    "q01": 0.010031816867409827,
+    "q50": 0.022907395620108885,
+    "q99": 0.04446142991285225,
+    "min": 3.906569485744802e-06,
+    "max": 0.07267025435863465
+   },
+   "live_20261204": {
+    "coverage": 0.9958,
+    "median": 0.02121818776738261,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "prox252",
+   "family": "PRICE",
+   "definition": "C_t / max C over 252 sessions (min 230)",
+   "source": "research/nse-bhavcopy (exchange CM bhavcopy) + history-max (calendar)",
+   "availability_cutoff": "same session",
+   "producer": "panelfeat.compute",
+   "units": "fraction",
+   "missing_semantics": "NaN when the lookback is incomplete",
+   "legitimate_zero": "a true 0 return is possible",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    0.0,
+    1.0
+   ],
+   "training_support": {
+    "coverage": 1.0,
+    "q01": 0.3149265039333727,
+    "q50": 0.8552656531822901,
+    "q99": 1.0,
+    "min": 0.04455445544554459,
+    "max": 1.0
+   },
+   "live_20261204": {
+    "coverage": 0.9958,
+    "median": 0.8509752104345485,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": {
+     "rows": 1023,
+     "rows_rel_diff_over_1e-6": 491,
+     "explained_by": "unheld special sessions omitted by the PREVCLOSE chain in training and live alike (unheld_sessions.json)"
+    }
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "dist_low252",
+   "family": "PRICE",
+   "definition": "C_t / min C over 252 - 1",
+   "source": "research/nse-bhavcopy (exchange CM bhavcopy) + history-max (calendar)",
+   "availability_cutoff": "same session",
+   "producer": "panelfeat.compute",
+   "units": "fraction",
+   "missing_semantics": "NaN when the lookback is incomplete",
+   "legitimate_zero": "a true 0 return is possible",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    0.0,
+    null
+   ],
+   "training_support": {
+    "coverage": 1.0,
+    "q01": 0.0,
+    "q50": 0.36918636226356805,
+    "q99": 3.678136095805845,
+    "min": 0.0,
+    "max": 37.812499999999986
+   },
+   "live_20261204": {
+    "coverage": 0.9958,
+    "median": 0.28819844946873385,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": {
+     "rows": 1023,
+     "rows_rel_diff_over_1e-6": 551,
+     "explained_by": "unheld special sessions omitted by the PREVCLOSE chain in training and live alike (unheld_sessions.json)"
+    }
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "ma50_gap",
+   "family": "PRICE",
+   "definition": "C_t / SMA50 - 1",
+   "source": "research/nse-bhavcopy (exchange CM bhavcopy) + history-max (calendar)",
+   "availability_cutoff": "same session",
+   "producer": "panelfeat.compute",
+   "units": "fraction",
+   "missing_semantics": "NaN when the lookback is incomplete",
+   "legitimate_zero": "a true 0 return is possible",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    -1.0,
+    null
+   ],
+   "training_support": {
+    "coverage": 1.0,
+    "q01": -0.2770399314109415,
+    "q50": 0.010431271541446963,
+    "q99": 0.3271983856466246,
+    "min": -0.7981379119176899,
+    "max": 1.134907709011944
+   },
+   "live_20261204": {
+    "coverage": 1.0,
+    "median": 0.033110009273955354,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": {
+     "rows": 1023,
+     "rows_rel_diff_over_1e-6": 511,
+     "explained_by": "unheld special sessions omitted by the PREVCLOSE chain in training and live alike (unheld_sessions.json)"
+    }
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "ma50_200_gap",
+   "family": "PRICE",
+   "definition": "SMA50 / SMA200 - 1",
+   "source": "research/nse-bhavcopy (exchange CM bhavcopy) + history-max (calendar)",
+   "availability_cutoff": "same session",
+   "producer": "panelfeat.compute",
+   "units": "fraction",
+   "missing_semantics": "NaN when the lookback is incomplete",
+   "legitimate_zero": "a true 0 return is possible",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    -1.0,
+    null
+   ],
+   "training_support": {
+    "coverage": 1.0,
+    "q01": -0.36474223350437646,
+    "q50": 0.04036357515569766,
+    "q99": 0.609157785495585,
+    "min": -0.8421414132246552,
+    "max": 1.4966902030008837
+   },
+   "live_20261204": {
+    "coverage": 1.0,
+    "median": 0.004314633321802486,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "range21",
+   "family": "PRICE",
+   "definition": "mean (high - low) / close over 21 sessions",
+   "source": "research/nse-bhavcopy (exchange CM bhavcopy) + history-max (calendar)",
+   "availability_cutoff": "same session",
+   "producer": "panelfeat.compute",
+   "units": "native",
+   "missing_semantics": "NaN when the lookback is incomplete",
+   "legitimate_zero": "a true 0 return is possible",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    0.0,
+    null
+   ],
+   "training_support": {
+    "coverage": 1.0,
+    "q01": 0.012875961369839808,
+    "q50": 0.0324876153181655,
+    "q99": 0.08038194099218375,
+    "min": 0.0,
+    "max": 0.19005887600546917
+   },
+   "live_20261204": {
+    "coverage": 1.0,
+    "median": 0.02905771347929547,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "volume_trend",
+   "family": "PRICE",
+   "definition": "log(mean volume 21 / mean volume 252)",
+   "source": "research/nse-bhavcopy (exchange CM bhavcopy) + history-max (calendar)",
+   "availability_cutoff": "same session",
+   "producer": "panelfeat.compute",
+   "units": "native",
+   "missing_semantics": "NaN when the lookback is incomplete",
+   "legitimate_zero": "a true 0 return is possible",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": null,
+   "training_support": {
+    "coverage": 1.0,
+    "q01": -1.1283788399166041,
+    "q50": -0.026509327154817238,
+    "q99": 1.2369034490945592,
+    "min": -4.506237424725979,
+    "max": 2.221535269872166
+   },
+   "live_20261204": {
+    "coverage": 1.0,
+    "median": 0.019731886155054366,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "log_traded_value",
+   "family": "PRICE",
+   "definition": "log of the 63-session median raw close x volume (rupees)",
+   "source": "research/nse-bhavcopy (exchange CM bhavcopy) + history-max (calendar)",
+   "availability_cutoff": "same session",
+   "producer": "panelfeat.compute",
+   "units": "log rupees",
+   "missing_semantics": "NaN when the lookback is incomplete",
+   "legitimate_zero": "a true 0 return is possible",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    14.0,
+    35.0
+   ],
+   "training_support": {
+    "coverage": 1.0,
+    "q01": 17.106167135197843,
+    "q50": 20.286217477739747,
+    "q99": 23.039043378992563,
+    "min": 16.492020513862755,
+    "max": 24.284153886487193
+   },
+   "live_20261204": {
+    "coverage": 1.0,
+    "median": 21.25399221789957,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "beta63",
+   "family": "PRICE",
+   "definition": "63-session beta of daily returns on the ^NSEI benchmark",
+   "source": "research/nse-bhavcopy (exchange CM bhavcopy) + history-max (calendar)",
+   "availability_cutoff": "same session",
+   "producer": "panelfeat.compute",
+   "units": "native",
+   "missing_semantics": "NaN when the lookback is incomplete",
+   "legitimate_zero": "a true 0 return is possible",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": null,
+   "training_support": {
+    "coverage": 1.0,
+    "q01": -0.11081042415771758,
+    "q50": 1.0481028989974028,
+    "q99": 2.7198441185935374,
+    "min": -2.2994651707304636,
+    "max": 5.220345118641111
+   },
+   "live_20261204": {
+    "coverage": 1.0,
+    "median": 0.6983934897594096,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "idio_vol63",
+   "family": "PRICE",
+   "definition": "sqrt(total var - beta^2 var_m), 63 sessions",
+   "source": "research/nse-bhavcopy (exchange CM bhavcopy) + history-max (calendar)",
+   "availability_cutoff": "same session",
+   "producer": "panelfeat.compute",
+   "units": "native",
+   "missing_semantics": "NaN when the lookback is incomplete",
+   "legitimate_zero": "a true 0 return is possible",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    0.0,
+    null
+   ],
+   "training_support": {
+    "coverage": 1.0,
+    "q01": 0.00670868177921504,
+    "q50": 0.018995335057757592,
+    "q99": 0.048980648462621526,
+    "min": 0.0,
+    "max": 0.08383586497664948
+   },
+   "live_20261204": {
+    "coverage": 1.0,
+    "median": 0.019074088773379412,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "max_ret21",
+   "family": "PRICE",
+   "definition": "max daily return, 21 sessions",
+   "source": "research/nse-bhavcopy (exchange CM bhavcopy) + history-max (calendar)",
+   "availability_cutoff": "same session",
+   "producer": "panelfeat.compute",
+   "units": "native",
+   "missing_semantics": "NaN when the lookback is incomplete",
+   "legitimate_zero": "a true 0 return is possible",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": null,
+   "training_support": {
+    "coverage": 1.0,
+    "q01": 0.010197363984942295,
+    "q50": 0.04266241269646476,
+    "q99": 0.17920978363123208,
+    "min": -0.049946794360201885,
+    "max": 0.3493552168815943
+   },
+   "live_20261204": {
+    "coverage": 1.0,
+    "median": 0.04603597601598963,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "vol_ewma20",
+   "family": "VOL",
+   "definition": "sqrt(20 x EWMA variance of daily log returns) (riskfeat.ewma)",
+   "source": "research/nse-bhavcopy",
+   "availability_cutoff": "same session",
+   "producer": "riskfeat.ewma",
+   "units": "native",
+   "missing_semantics": "NaN without history",
+   "legitimate_zero": "0 only for a constant price",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    0.0,
+    null
+   ],
+   "training_support": {
+    "coverage": 1.0,
+    "q01": 0.03573285889317998,
+    "q50": 0.09512088889640166,
+    "q99": 0.26096888931781215,
+    "min": 3.649282826449006e-06,
+    "max": 0.6111404043542824
+   },
+   "live_20261204": {
+    "coverage": 1.0,
+    "median": 0.09245692117047591,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "sec_mom63",
+   "family": "SECTOR",
+   "definition": "mean mom63 of the as-of top-700 peers in the same sector (sector = today's nifty500.csv industry; 'Unknown' if absent)",
+   "source": "backend/data/nifty500.csv (TODAY's industry labels, committed 2026-06-07) + bhavcopy",
+   "availability_cutoff": "static table",
+   "producer": "panelfeat_sector.compute",
+   "units": "fraction",
+   "missing_semantics": "NaN without peers; 'Unknown' sector for non-members",
+   "legitimate_zero": "0 legitimate for relative features",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    -1.0,
+    null
+   ],
+   "training_support": {
+    "coverage": 0.7801,
+    "q01": -0.2741966603472774,
+    "q50": 0.033355155482814536,
+    "q99": 0.3984686064318528,
+    "min": -0.484586466165413,
+    "max": 1.1953055943641173
+   },
+   "live_20261204": {
+    "coverage": 0.8954,
+    "median": -0.03540973845046674,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "rel_mom63",
+   "family": "SECTOR",
+   "definition": "mom63 - sector peer mean",
+   "source": "backend/data/nifty500.csv (TODAY's industry labels, committed 2026-06-07) + bhavcopy",
+   "availability_cutoff": "static table",
+   "producer": "panelfeat_sector.compute",
+   "units": "fraction",
+   "missing_semantics": "NaN without peers; 'Unknown' sector for non-members",
+   "legitimate_zero": "0 legitimate for relative features",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": null,
+   "training_support": {
+    "coverage": 0.7801,
+    "q01": -0.3335871259349462,
+    "q50": 0.0,
+    "q99": 0.62259817710659,
+    "min": -0.8498198349108244,
+    "max": 5.30493911323485
+   },
+   "live_20261204": {
+    "coverage": 0.8954,
+    "median": 0.025944318386380255,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "rel_mom126",
+   "family": "SECTOR",
+   "definition": "mom126 - sector peer mean",
+   "source": "backend/data/nifty500.csv (TODAY's industry labels, committed 2026-06-07) + bhavcopy",
+   "availability_cutoff": "static table",
+   "producer": "panelfeat_sector.compute",
+   "units": "fraction",
+   "missing_semantics": "NaN without peers; 'Unknown' sector for non-members",
+   "legitimate_zero": "0 legitimate for relative features",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": null,
+   "training_support": {
+    "coverage": 0.7801,
+    "q01": -0.47085789485784124,
+    "q50": 0.0,
+    "q99": 1.1027112109818495,
+    "min": -1.0789042366773927,
+    "max": 6.175221549450607
+   },
+   "live_20261204": {
+    "coverage": 0.8954,
+    "median": 0.019563013224812187,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "rel_mom12_1",
+   "family": "SECTOR",
+   "definition": "mom12_1 - sector peer mean",
+   "source": "backend/data/nifty500.csv (TODAY's industry labels, committed 2026-06-07) + bhavcopy",
+   "availability_cutoff": "static table",
+   "producer": "panelfeat_sector.compute",
+   "units": "fraction",
+   "missing_semantics": "NaN without peers; 'Unknown' sector for non-members",
+   "legitimate_zero": "0 legitimate for relative features",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": null,
+   "training_support": {
+    "coverage": 0.7801,
+    "q01": -0.7297592161324284,
+    "q50": 0.0,
+    "q99": 1.9392695851488777,
+    "min": -2.1168337771587646,
+    "max": 18.949337606439524
+   },
+   "live_20261204": {
+    "coverage": 0.887,
+    "median": 0.07439738933741274,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "resid_mom63",
+   "family": "SECTOR",
+   "definition": "63-session residual momentum on sector",
+   "source": "backend/data/nifty500.csv (TODAY's industry labels, committed 2026-06-07) + bhavcopy",
+   "availability_cutoff": "static table",
+   "producer": "panelfeat_sector.compute",
+   "units": "fraction",
+   "missing_semantics": "NaN without peers; 'Unknown' sector for non-members",
+   "legitimate_zero": "0 legitimate for relative features",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    -1.0,
+    null
+   ],
+   "training_support": {
+    "coverage": 1.0,
+    "q01": -0.4138680079906183,
+    "q50": 0.006415902997276665,
+    "q99": 0.8234079569941551,
+    "min": -0.9110231743093448,
+    "max": 5.322424933722376
+   },
+   "live_20261204": {
+    "coverage": 1.0,
+    "median": -0.03839244858577709,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "downside_vol63",
+   "family": "SECTOR",
+   "definition": "downside SD, 63 sessions",
+   "source": "backend/data/nifty500.csv (TODAY's industry labels, committed 2026-06-07) + bhavcopy",
+   "availability_cutoff": "static table",
+   "producer": "panelfeat_sector.compute",
+   "units": "native",
+   "missing_semantics": "NaN without peers; 'Unknown' sector for non-members",
+   "legitimate_zero": "0 legitimate for relative features",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    0.0,
+    null
+   ],
+   "training_support": {
+    "coverage": 1.0,
+    "q01": 0.0044938345566308425,
+    "q50": 0.013017461126093744,
+    "q99": 0.0429317126554235,
+    "min": 0.0,
+    "max": 0.09291301745675525
+   },
+   "live_20261204": {
+    "coverage": 1.0,
+    "median": 0.012085933683321238,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "skew63",
+   "family": "SECTOR",
+   "definition": "skewness of daily returns, 63 sessions",
+   "source": "backend/data/nifty500.csv (TODAY's industry labels, committed 2026-06-07) + bhavcopy",
+   "availability_cutoff": "static table",
+   "producer": "panelfeat_sector.compute",
+   "units": "native",
+   "missing_semantics": "NaN without peers; 'Unknown' sector for non-members",
+   "legitimate_zero": "0 legitimate for relative features",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": null,
+   "training_support": {
+    "coverage": 1.0,
+    "q01": -2.7258575161730065,
+    "q50": 0.22568049559797823,
+    "q99": 2.73140467323991,
+    "min": -7.888474187065527,
+    "max": 7.819676767777502
+   },
+   "live_20261204": {
+    "coverage": 1.0,
+    "median": 0.2984687102028925,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "sec_breadth",
+   "family": "SECTOR",
+   "definition": "share of sector peers with mom63 > 0",
+   "source": "backend/data/nifty500.csv (TODAY's industry labels, committed 2026-06-07) + bhavcopy",
+   "availability_cutoff": "static table",
+   "producer": "panelfeat_sector.compute",
+   "units": "share",
+   "missing_semantics": "NaN without peers; 'Unknown' sector for non-members",
+   "legitimate_zero": "0 legitimate for relative features",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    0.0,
+    1.0
+   ],
+   "training_support": {
+    "coverage": 0.7801,
+    "q01": 0.0,
+    "q50": 0.6029411764705882,
+    "q99": 1.0,
+    "min": 0.0,
+    "max": 1.0
+   },
+   "live_20261204": {
+    "coverage": 0.8954,
+    "median": 0.4634146341463415,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "dp21",
+   "family": "DELIVERY",
+   "definition": "delivery percentage, 21-session mean (exchange MTO file, lagged one session)",
+   "source": "research/nse-mto (exchange MTO), lagged one session",
+   "availability_cutoff": "previous session",
+   "producer": "delivery.compute",
+   "units": "percent",
+   "missing_semantics": "NaN when the MTO file is absent",
+   "legitimate_zero": "0 legitimate",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    0.0,
+    100.0
+   ],
+   "training_support": {
+    "coverage": 0.921,
+    "q01": 12.43636515523425,
+    "q50": 41.75326354642632,
+    "q99": 76.21719446422911,
+    "min": 1.2207518319517685,
+    "max": 99.99750856998756
+   },
+   "live_20261204": {
+    "coverage": 0.9874,
+    "median": 48.268034506011915,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "dp_surge",
+   "family": "DELIVERY",
+   "definition": "dp21 minus its longer mean",
+   "source": "research/nse-mto (exchange MTO), lagged one session",
+   "availability_cutoff": "previous session",
+   "producer": "delivery.compute",
+   "units": "percent",
+   "missing_semantics": "NaN when the MTO file is absent",
+   "legitimate_zero": "0 legitimate",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": null,
+   "training_support": {
+    "coverage": 0.9187,
+    "q01": -17.059728794076463,
+    "q50": 0.019241968778430873,
+    "q99": 17.12555528961481,
+    "min": -49.93288329855464,
+    "max": 71.21766854612379
+   },
+   "live_20261204": {
+    "coverage": 0.9833,
+    "median": 1.642916208605513,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "deliv_value63",
+   "family": "DELIVERY",
+   "definition": "log delivered value, 63 sessions",
+   "source": "research/nse-mto (exchange MTO), lagged one session",
+   "availability_cutoff": "previous session",
+   "producer": "delivery.compute",
+   "units": "log rupees",
+   "missing_semantics": "NaN when the MTO file is absent",
+   "legitimate_zero": "0 legitimate",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    9.0,
+    35.0
+   ],
+   "training_support": {
+    "coverage": 0.9194,
+    "q01": 16.228115179540712,
+    "q50": 19.296151187023714,
+    "q99": 22.32815776228272,
+    "min": 12.647544814949883,
+    "max": 23.688241475902036
+   },
+   "live_20261204": {
+    "coverage": 0.9833,
+    "median": 20.541582040739932,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "dp_signed21",
+   "family": "DELIVERY",
+   "definition": "delivery percentage signed by the daily return, 21 sessions",
+   "source": "research/nse-mto (exchange MTO), lagged one session",
+   "availability_cutoff": "previous session",
+   "producer": "delivery.compute",
+   "units": "percent",
+   "missing_semantics": "NaN when the MTO file is absent",
+   "legitimate_zero": "0 legitimate",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    -100.0,
+    100.0
+   ],
+   "training_support": {
+    "coverage": 0.921,
+    "q01": -24.8069531188824,
+    "q50": 0.2183241099387105,
+    "q99": 25.529421708466614,
+    "min": -99.99750856998756,
+    "max": 87.33916333199427
+   },
+   "live_20261204": {
+    "coverage": 0.9874,
+    "median": 2.428362164223751,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "e_rev_yoy",
+   "family": "EARNINGS",
+   "definition": "as-filed revenue growth vs the same quarter a year earlier, same basis",
+   "source": "research/earnings/records.json.gz (as-filed XBRL/HTML via nse-results-docs; integrated filings from 2025)",
+   "availability_cutoff": "publish timestamp <= origin close",
+   "producer": "earnings.compute",
+   "units": "fraction",
+   "missing_semantics": "NaN when a required quarter/basis is missing",
+   "legitimate_zero": "e_loss 0 legitimate",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": null,
+   "training_support": {
+    "coverage": 0.6073,
+    "q01": -0.4904530854159712,
+    "q50": 0.11327929702295281,
+    "q99": 1.4643786433225086,
+    "min": -0.9969692730918077,
+    "max": 5.0
+   },
+   "live_20261204": {
+    "coverage": 0.8285,
+    "median": 0.21629489534446333,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 5666,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "e_rev_accel",
+   "family": "EARNINGS",
+   "definition": "change in e_rev_yoy",
+   "source": "research/earnings/records.json.gz (as-filed XBRL/HTML via nse-results-docs; integrated filings from 2025)",
+   "availability_cutoff": "publish timestamp <= origin close",
+   "producer": "earnings.compute",
+   "units": "fraction",
+   "missing_semantics": "NaN when a required quarter/basis is missing",
+   "legitimate_zero": "e_loss 0 legitimate",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": null,
+   "training_support": {
+    "coverage": 0.5364,
+    "q01": -0.9407191363074867,
+    "q50": 1.92233405527098e-05,
+    "q99": 0.9709987323593379,
+    "min": -3.0,
+    "max": 3.0
+   },
+   "live_20261204": {
+    "coverage": 0.795,
+    "median": 0.020759141033392492,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 5666,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "e_np_yoy",
+   "family": "EARNINGS",
+   "definition": "net profit growth y/y (clipped)",
+   "source": "research/earnings/records.json.gz (as-filed XBRL/HTML via nse-results-docs; integrated filings from 2025)",
+   "availability_cutoff": "publish timestamp <= origin close",
+   "producer": "earnings.compute",
+   "units": "fraction",
+   "missing_semantics": "NaN when a required quarter/basis is missing",
+   "legitimate_zero": "e_loss 0 legitimate",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": null,
+   "training_support": {
+    "coverage": 0.608,
+    "q01": -3.0,
+    "q50": 0.1625313741257889,
+    "q99": 3.0,
+    "min": -3.0,
+    "max": 3.0
+   },
+   "live_20261204": {
+    "coverage": 0.8285,
+    "median": 0.283270927793286,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 5666,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "e_np_accel",
+   "family": "EARNINGS",
+   "definition": "change in e_np_yoy",
+   "source": "research/earnings/records.json.gz (as-filed XBRL/HTML via nse-results-docs; integrated filings from 2025)",
+   "availability_cutoff": "publish timestamp <= origin close",
+   "producer": "earnings.compute",
+   "units": "fraction",
+   "missing_semantics": "NaN when a required quarter/basis is missing",
+   "legitimate_zero": "e_loss 0 legitimate",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": null,
+   "training_support": {
+    "coverage": 0.5378,
+    "q01": -3.427120999514275,
+    "q50": -0.0009523009736009946,
+    "q99": 3.452747252747253,
+    "min": -4.0,
+    "max": 4.0
+   },
+   "live_20261204": {
+    "coverage": 0.795,
+    "median": -0.027751931941811192,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 5666,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "e_margin",
+   "family": "EARNINGS",
+   "definition": "net margin (clipped to [-1, 1])",
+   "source": "research/earnings/records.json.gz (as-filed XBRL/HTML via nse-results-docs; integrated filings from 2025)",
+   "availability_cutoff": "publish timestamp <= origin close",
+   "producer": "earnings.compute",
+   "units": "fraction",
+   "missing_semantics": "NaN when a required quarter/basis is missing",
+   "legitimate_zero": "e_loss 0 legitimate",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    -1.0,
+    1.0
+   ],
+   "training_support": {
+    "coverage": 0.7133,
+    "q01": -0.4160141728091352,
+    "q50": 0.10739509753050926,
+    "q99": 0.6078873590430502,
+    "min": -1.0,
+    "max": 1.0
+   },
+   "live_20261204": {
+    "coverage": 0.8536,
+    "median": 0.11937875476809609,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 5666,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "e_margin_chg",
+   "family": "EARNINGS",
+   "definition": "margin change y/y",
+   "source": "research/earnings/records.json.gz (as-filed XBRL/HTML via nse-results-docs; integrated filings from 2025)",
+   "availability_cutoff": "publish timestamp <= origin close",
+   "producer": "earnings.compute",
+   "units": "fraction",
+   "missing_semantics": "NaN when a required quarter/basis is missing",
+   "legitimate_zero": "e_loss 0 legitimate",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    -1.0,
+    1.0
+   ],
+   "training_support": {
+    "coverage": 0.6072,
+    "q01": -0.3735840074535464,
+    "q50": 0.002550365710718039,
+    "q99": 0.42624622686893787,
+    "min": -1.0,
+    "max": 1.0
+   },
+   "live_20261204": {
+    "coverage": 0.8285,
+    "median": 0.0062164176155276585,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 5666,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "e_loss",
+   "family": "EARNINGS",
+   "definition": "1 if the latest quarter is a loss",
+   "source": "research/earnings/records.json.gz (as-filed XBRL/HTML via nse-results-docs; integrated filings from 2025)",
+   "availability_cutoff": "publish timestamp <= origin close",
+   "producer": "earnings.compute",
+   "units": "native",
+   "missing_semantics": "NaN when a required quarter/basis is missing",
+   "legitimate_zero": "e_loss 0 legitimate",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    0.0,
+    1.0
+   ],
+   "training_support": {
+    "coverage": 0.714,
+    "q01": 0.0,
+    "q50": 0.0,
+    "q99": 1.0,
+    "min": 0.0,
+    "max": 1.0
+   },
+   "live_20261204": {
+    "coverage": 0.8536,
+    "median": 0.0,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 5666,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "e_sue_proxy",
+   "family": "EARNINGS",
+   "definition": "own-history standardised profit change (not an analyst surprise)",
+   "source": "research/earnings/records.json.gz (as-filed XBRL/HTML via nse-results-docs; integrated filings from 2025)",
+   "availability_cutoff": "publish timestamp <= origin close",
+   "producer": "earnings.compute",
+   "units": "native",
+   "missing_semantics": "NaN when a required quarter/basis is missing",
+   "legitimate_zero": "e_loss 0 legitimate",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": null,
+   "training_support": {
+    "coverage": 0.3939,
+    "q01": -4.891984774896861,
+    "q50": 0.04952120108754095,
+    "q99": 4.879396098515054,
+    "min": -6.0,
+    "max": 6.0
+   },
+   "live_20261204": {
+    "coverage": 0.7071,
+    "median": 0.253092358033641,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 5666,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "ann_cnt21",
+   "family": "ANNOUNCEMENTS",
+   "definition": "log(1 + announcements in 21 sessions)",
+   "source": "research/nse-announcements (store symbols only in A1)",
+   "availability_cutoff": "broadcast time <= 15:30 at the origin",
+   "producer": "announce.compute",
+   "units": "native",
+   "missing_semantics": "NaN for non-store symbols (A1 store gate)",
+   "legitimate_zero": "0 = no announcement (only for store symbols)",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    0.0,
+    null
+   ],
+   "training_support": {
+    "coverage": 0.7835,
+    "q01": 0.0,
+    "q50": 2.0794415416798357,
+    "q99": 3.5263605246161616,
+    "min": 0.0,
+    "max": 4.51085950651685
+   },
+   "live_20261204": {
+    "coverage": 0.8954,
+    "median": 1.791759469228055,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 160,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "ann_surge",
+   "family": "ANNOUNCEMENTS",
+   "definition": "announcement count vs own trailing rate",
+   "source": "research/nse-announcements (store symbols only in A1)",
+   "availability_cutoff": "broadcast time <= 15:30 at the origin",
+   "producer": "announce.compute",
+   "units": "native",
+   "missing_semantics": "NaN for non-store symbols (A1 store gate)",
+   "legitimate_zero": "0 = no announcement (only for store symbols)",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": null,
+   "training_support": {
+    "coverage": 0.7835,
+    "q01": -1.55814461804655,
+    "q50": -0.009216655104923976,
+    "q99": 0.9044562742271522,
+    "min": -2.798297078949988,
+    "max": 1.8222186767127635
+   },
+   "live_20261204": {
+    "coverage": 0.8954,
+    "median": -0.6122049295909632,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 160,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "res_ret2",
+   "family": "ANNOUNCEMENTS",
+   "definition": "2-session return around the latest results announcement",
+   "source": "research/nse-announcements (store symbols only in A1)",
+   "availability_cutoff": "broadcast time <= 15:30 at the origin",
+   "producer": "announce.compute",
+   "units": "native",
+   "missing_semantics": "NaN for non-store symbols (A1 store gate)",
+   "legitimate_zero": "0 = no announcement (only for store symbols)",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": null,
+   "training_support": {
+    "coverage": 0.2988,
+    "q01": -0.12650427904915207,
+    "q50": -0.0030608426634630703,
+    "q99": 0.14410204353159983,
+    "min": -0.3393153225974648,
+    "max": 0.5074300777382386
+   },
+   "live_20261204": {
+    "coverage": 0.2678,
+    "median": -0.024029884883736752,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 160,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "neg21",
+   "family": "ANNOUNCEMENTS",
+   "definition": "negative-tagged announcements, 21 sessions",
+   "source": "research/nse-announcements (store symbols only in A1)",
+   "availability_cutoff": "broadcast time <= 15:30 at the origin",
+   "producer": "announce.compute",
+   "units": "native",
+   "missing_semantics": "NaN for non-store symbols (A1 store gate)",
+   "legitimate_zero": "0 = no announcement (only for store symbols)",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    0.0,
+    null
+   ],
+   "training_support": {
+    "coverage": 0.7835,
+    "q01": 0.0,
+    "q50": 0.0,
+    "q99": 2.0,
+    "min": 0.0,
+    "max": 32.0
+   },
+   "live_20261204": {
+    "coverage": 0.8954,
+    "median": 0.0,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 160,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "pos21",
+   "family": "ANNOUNCEMENTS",
+   "definition": "positive-tagged announcements, 21 sessions",
+   "source": "research/nse-announcements (store symbols only in A1)",
+   "availability_cutoff": "broadcast time <= 15:30 at the origin",
+   "producer": "announce.compute",
+   "units": "native",
+   "missing_semantics": "NaN for non-store symbols (A1 store gate)",
+   "legitimate_zero": "0 = no announcement (only for store symbols)",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    0.0,
+    null
+   ],
+   "training_support": {
+    "coverage": 0.7835,
+    "q01": 0.0,
+    "q50": 0.0,
+    "q99": 2.0,
+    "min": 0.0,
+    "max": 13.0
+   },
+   "live_20261204": {
+    "coverage": 0.8954,
+    "median": 0.0,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 160,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "mgmt63",
+   "family": "ANNOUNCEMENTS",
+   "definition": "management-change announcements, 63 sessions",
+   "source": "research/nse-announcements (store symbols only in A1)",
+   "availability_cutoff": "broadcast time <= 15:30 at the origin",
+   "producer": "announce.compute",
+   "units": "native",
+   "missing_semantics": "NaN for non-store symbols (A1 store gate)",
+   "legitimate_zero": "0 = no announcement (only for store symbols)",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    0.0,
+    null
+   ],
+   "training_support": {
+    "coverage": 0.7835,
+    "q01": 0.0,
+    "q50": 0.0,
+    "q99": 7.0,
+    "min": 0.0,
+    "max": 18.0
+   },
+   "live_20261204": {
+    "coverage": 0.8954,
+    "median": 1.0,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 160,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "ins_promo_netsell126",
+   "family": "INSIDER",
+   "definition": "promoter open-market net sale % of holding, 126 sessions",
+   "source": "research/news/nse-pit (store symbols only; feed returns nothing after ~2026-05-01)",
+   "availability_cutoff": "broadcast time",
+   "producer": "agg_all_signals_a1 inline",
+   "units": "native",
+   "missing_semantics": "NaN for non-store symbols; ZERO for store symbols even after the feed ended (unknown coded as 0)",
+   "legitimate_zero": "0 ambiguous after 2026-05-01",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": null,
+   "training_support": {
+    "coverage": 0.7835,
+    "q01": -0.31,
+    "q50": 0.0,
+    "q99": 3.042800000000279,
+    "min": -14.99,
+    "max": 65.92
+   },
+   "live_20261204": {
+    "coverage": 0.8954,
+    "median": 0.0,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 128,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "ins_pledge_create63",
+   "family": "INSIDER",
+   "definition": "promoter pledge creations, 63 sessions",
+   "source": "research/news/nse-pit (store symbols only; feed returns nothing after ~2026-05-01)",
+   "availability_cutoff": "broadcast time",
+   "producer": "agg_all_signals_a1 inline",
+   "units": "native",
+   "missing_semantics": "NaN for non-store symbols; ZERO for store symbols even after the feed ended (unknown coded as 0)",
+   "legitimate_zero": "0 ambiguous after 2026-05-01",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    0.0,
+    null
+   ],
+   "training_support": {
+    "coverage": 0.7835,
+    "q01": 0.0,
+    "q50": 0.0,
+    "q99": 4.0,
+    "min": 0.0,
+    "max": 112.0
+   },
+   "live_20261204": {
+    "coverage": 0.8954,
+    "median": 0.0,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 128,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "ins_pledge_invoke126",
+   "family": "INSIDER",
+   "definition": "pledge invocations, 126 sessions",
+   "source": "research/news/nse-pit (store symbols only; feed returns nothing after ~2026-05-01)",
+   "availability_cutoff": "broadcast time",
+   "producer": "agg_all_signals_a1 inline",
+   "units": "native",
+   "missing_semantics": "NaN for non-store symbols; ZERO for store symbols even after the feed ended (unknown coded as 0)",
+   "legitimate_zero": "0 ambiguous after 2026-05-01",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    0.0,
+    null
+   ],
+   "training_support": {
+    "coverage": 0.7835,
+    "q01": 0.0,
+    "q50": 0.0,
+    "q99": 0.0,
+    "min": 0.0,
+    "max": 40.0
+   },
+   "live_20261204": {
+    "coverage": 0.8954,
+    "median": 0.0,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 128,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "ins_net_trades63",
+   "family": "INSIDER",
+   "definition": "insider purchases minus sales (count), 63 sessions",
+   "source": "research/news/nse-pit (store symbols only; feed returns nothing after ~2026-05-01)",
+   "availability_cutoff": "broadcast time",
+   "producer": "agg_all_signals_a1 inline",
+   "units": "native",
+   "missing_semantics": "NaN for non-store symbols; ZERO for store symbols even after the feed ended (unknown coded as 0)",
+   "legitimate_zero": "0 ambiguous after 2026-05-01",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": null,
+   "training_support": {
+    "coverage": 0.7835,
+    "q01": -71.0,
+    "q50": 0.0,
+    "q99": 5.0,
+    "min": -1106.0,
+    "max": 50.0
+   },
+   "live_20261204": {
+    "coverage": 0.8954,
+    "median": 0.0,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 128,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "ord_z20",
+   "family": "ORDERS",
+   "definition": "sum of order-award z values (amount / trailing revenue), 20 sessions",
+   "source": "research/order-feasibility-20261125/feasibility.json (fixed research file, last event 2026-11-02)",
+   "availability_cutoff": "first_avail <= origin",
+   "producer": "agg_all_signals_a1 inline",
+   "units": "native",
+   "missing_semantics": "NaN for non-store symbols; ZERO for later origins (stale source)",
+   "legitimate_zero": "0 ambiguous after 2026-11-02",
+   "transform": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+   "cross_sectional_reference": "the issued rows of the same origin",
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": null,
+   "training_support": {
+    "coverage": 0.7835,
+    "q01": 0.0,
+    "q50": 0.0,
+    "q99": 0.0,
+    "min": 0.0,
+    "max": 0.8845635015638506
+   },
+   "live_20261204": {
+    "coverage": 0.8954,
+    "median": 0.0,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 32,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": null
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "bench_mom63",
+   "family": "CONTEXT",
+   "definition": "^NSEI close_t / close_t-63 - 1 (provider index, price return)",
+   "source": "bench: history-max/^NSEI (provider); breadth: frozen issuance table (training) / live computation (amended emits)",
+   "availability_cutoff": "same session",
+   "producer": "panelfeat.context + liquid250 peer_breadth",
+   "units": "fraction",
+   "missing_semantics": "breadth: None -> NaN -> design 0 before the 8 Dec amendments; now NaN refuses the issue",
+   "legitimate_zero": "breadth 0 legitimate (all members falling); bench_mom63 0 legitimate",
+   "transform": "raw value, missing -> 0 (A1 design); the amended emits refuse a missing context instead",
+   "cross_sectional_reference": null,
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    -1.0,
+    null
+   ],
+   "training_support": {
+    "coverage": 1.0,
+    "q01": -0.2390478590515579,
+    "q50": 0.0377467700989953,
+    "q99": 0.22547592629581392,
+    "min": -0.37985869056525123,
+    "max": 0.3219246958824027
+   },
+   "live_20261204": {
+    "coverage": 1.0,
+    "median": 0.0683036754550983,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": {
+     "rows": 182484,
+     "max_abs_diff": 0.0,
+     "rows_over_1e-12": 0,
+     "live_value": 0.0683036754550983,
+     "live_reference": 0.0683036754550983
+    }
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "bench_vol21",
+   "family": "CONTEXT",
+   "definition": "SD of ^NSEI daily log returns, 21 sessions (min 18)",
+   "source": "bench: history-max/^NSEI (provider); breadth: frozen issuance table (training) / live computation (amended emits)",
+   "availability_cutoff": "same session",
+   "producer": "panelfeat.context + liquid250 peer_breadth",
+   "units": "native",
+   "missing_semantics": "breadth: None -> NaN -> design 0 before the 8 Dec amendments; now NaN refuses the issue",
+   "legitimate_zero": "breadth 0 legitimate (all members falling); bench_mom63 0 legitimate",
+   "transform": "raw value, missing -> 0 (A1 design); the amended emits refuse a missing context instead",
+   "cross_sectional_reference": null,
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    0.0,
+    0.25
+   ],
+   "training_support": {
+    "coverage": 1.0,
+    "q01": 0.004128092932982701,
+    "q50": 0.008269644316476518,
+    "q99": 0.02918143795914611,
+    "min": 0.0034327666888907416,
+    "max": 0.05557333045931456
+   },
+   "live_20261204": {
+    "coverage": 1.0,
+    "median": 0.011319823061831125,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": {
+     "rows": 182484,
+     "max_abs_diff": 6.132247487578013e-16,
+     "rows_over_1e-12": 0,
+     "live_value": 0.011319823061831125,
+     "live_reference": 0.01131982306183116
+    }
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  },
+  {
+   "feature": "asof_breadth",
+   "family": "CONTEXT",
+   "definition": "share of the as-of liquid-250 roster with mom63 > 0 (TR_LIQUID250_ISSUANCE_V1)",
+   "source": "bench: history-max/^NSEI (provider); breadth: frozen issuance table (training) / live computation (amended emits)",
+   "availability_cutoff": "same session",
+   "producer": "panelfeat.context + liquid250 peer_breadth",
+   "units": "share",
+   "missing_semantics": "breadth: None -> NaN -> design 0 before the 8 Dec amendments; now NaN refuses the issue",
+   "legitimate_zero": "breadth 0 legitimate (all members falling); bench_mom63 0 legitimate",
+   "transform": "raw value, missing -> 0 (A1 design); the amended emits refuse a missing context instead",
+   "cross_sectional_reference": null,
+   "implementation": {
+    "training": "agg_all_signals_a1.stage_features on the frozen issuance (2012-2026-10-19)",
+    "replay": "same code (research_snapshot / a1r_features reconstructions)",
+    "live": "stack_fwd(_v2).build_features -> the same stage_features + (CONTEXT asof_breadth) stack_live_inputs.set_live_breadth"
+   },
+   "validity_domain": [
+    0.0,
+    1.0
+   ],
+   "training_support": {
+    "coverage": 1.0,
+    "q01": 0.12552301255230125,
+    "q50": 0.6065573770491803,
+    "q99": 0.9306122448979591,
+    "min": 0.04032258064516129,
+    "max": 0.9558232931726908
+   },
+   "live_20261204": {
+    "coverage": 0.0,
+    "median": null,
+    "median_shift_in_scale_units": null
+   },
+   "parity": {
+    "frozen_vs_today_build": 0,
+    "frozen_vs_today_build_value_diffs": 0,
+    "independent_raw_reference": {
+     "source": "breadth_incident_20261208 frozen 773/773 exact + live sessions exact",
+     "live_value": 0.502092050209205
+    }
+   },
+   "model_behaviour_when_invalid": "hard refusal (gate) for PRICE/VOL > 5% missing, any CONTEXT missing, domain/unit violations; row-level gaps are warnings; store-family staleness is a recorded warning"
+  }
+ ],
+ "transforms": {
+  "cross_sectional": "per-origin average rank among the origin's issued rows in (-0.5, 0.5); missing -> 0 (neutral rank)",
+  "indicator": "per store-only / sparse family (EARNINGS, ANNOUNCEMENTS, INSIDER, ORDERS, SECTOR, DELIVERY): 1 if every feature of the family is missing",
+  "context": "raw value, missing -> 0 (A1 design); the amended emits refuse a missing context instead"
+ },
+ "known_issues": {
+  "asof_breadth": "DEFECT (fixed by STACK_FWD v1 amendment 2 / v2 amendment 1): frozen table ended 2026-10-19 -> live NaN -> design 0",
+  "INSIDER": "KNOWN_LIMITATION (v1 registered): unknown coded as 0 after the feed ended; v2 removes the family",
+  "ORDERS": "KNOWN_LIMITATION: fixed research file, last event 2026-11-02; live rows read 'no event' (gate warning SOURCE_STALE)",
+  "SECTOR": "KNOWN_LIMITATION (survivorship): today's label table; 'Unknown' marks non-members (membership AUC 1.0); no dated source held",
+  "store_indicators": "KNOWN_LIMITATION (survivorship): live 'wholly missing' means 'not in the fixed 499-name store' (25 of 239 rows on 4 Dec)",
+  "live_population": "OWNER_DECISION: the registered live roster admits rows the historical issuance excluded by eligibility (9 of 239 on 4 Dec; gate warning ROWS_INELIGIBLE_UNDER_TRAINING_RULE)",
+  "panel_calendar": "KNOWN_DEVIATION (registered, CLOCKFIX_R1): 19 special sessions are not held; their returns are omitted in training and live alike",
+  "refit_grid": "KNOWN_LIMITATION: refits see only the frozen grid (last origin 2026-10-19)"
+ },
+ "models": {
+  "STACK_FWD_v1": {
+   "inputs": "all 53 A1 features (9 families)",
+   "design": "A1 design: 50 ranked columns + 6 family indicators + 3 raw context = 59",
+   "models": "ridge + HistGradientBoosting (frozen 1ba5b2d9)",
+   "gate": "model_input_gate (pinned)",
+   "live_path": "tools/personal/stack_fwd.py"
+  },
+  "STACK_FWD_v2": {
+   "inputs": "A1 features minus INSIDER",
+   "models": "ridge + GBT (frozen 75ee1fa7)",
+   "gate": "model_input_gate (pinned)",
+   "live_path": "tools/personal/stack_fwd_v2.py"
+  },
+  "RANGE_IV_v1": {
+   "inputs": [
+    "same-session exchange CM bhavcopy (spot, EWMA scale from held closes, last 320 sessions)",
+    "same-session F&O bhavcopy -> ATM implied volatility (nse-fo derived)",
+    "frozen z quantiles (registration)"
+   ],
+   "guards": "refuses without both files for the session; a name without finite positive IV or EWMA scale is not eligible; completion receipts",
+   "frozen_tables": "z quantiles only (by design)",
+   "breadth_class_risk": "none found"
+  },
+  "REV_FWD_v1": {
+   "inputs": [
+    "same-day Yahoo analyst snapshot (analyst_snapshot.py) for the as-of liquid-250 roster"
+   ],
+   "guards": "STALE_INPUTS (panel/exchange file); snapshot fetched before the next open",
+   "frozen_tables": "none",
+   "breadth_class_risk": "no coverage floor: a partly failed snapshot still completes (4 Dec: 206 SCORED / 33 UNSCORED) -> recommendation, not changed (registered study)"
+  },
+  "DIST_RISK_v1": {
+   "inputs": [
+    "store panel (history-max, provider adjusted closes)",
+    "ridge risk-model features",
+    "pooled standardised quantiles"
+   ],
+   "guards": "MIN_FORECASTED_SHARE 0.5, fit provenance, 63-session refit cadence",
+   "frozen_tables": "none",
+   "breadth_class_risk": "none found"
+  },
+  "research_snapshot": {
+   "inputs": "A1 features for live origins with the as-of breadth (research_snapshot.py), STACK_frozen / STACK_refit / C_refit / mom12_1; V4 add-on = A1R2 minus SECTOR and EARNINGS",
+   "gate": "model_input_gate is applied in the 2026-12-08 snapshot run (see snapshot manifest)"
+  }
+ },
+ "dependency_graph": [
+  {
+   "source": "research/nse-bhavcopy",
+   "feature": "mom21",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/nse-bhavcopy",
+   "feature": "mom63",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/nse-bhavcopy",
+   "feature": "mom126",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/nse-bhavcopy",
+   "feature": "mom12_1",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/nse-bhavcopy",
+   "feature": "rev5",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/nse-bhavcopy",
+   "feature": "vol21",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/nse-bhavcopy",
+   "feature": "vol63",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/nse-bhavcopy",
+   "feature": "vol252",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/nse-bhavcopy",
+   "feature": "prox252",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/nse-bhavcopy",
+   "feature": "dist_low252",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/nse-bhavcopy",
+   "feature": "ma50_gap",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/nse-bhavcopy",
+   "feature": "ma50_200_gap",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/nse-bhavcopy",
+   "feature": "range21",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/nse-bhavcopy",
+   "feature": "volume_trend",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/nse-bhavcopy",
+   "feature": "log_traded_value",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/nse-bhavcopy",
+   "feature": "beta63",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/nse-bhavcopy",
+   "feature": "idio_vol63",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/nse-bhavcopy",
+   "feature": "max_ret21",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/nse-bhavcopy",
+   "feature": "vol_ewma20",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "backend/data/nifty500.csv",
+   "feature": "sec_mom63",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2"
+   ]
+  },
+  {
+   "source": "backend/data/nifty500.csv",
+   "feature": "rel_mom63",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2"
+   ]
+  },
+  {
+   "source": "backend/data/nifty500.csv",
+   "feature": "rel_mom126",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2"
+   ]
+  },
+  {
+   "source": "backend/data/nifty500.csv",
+   "feature": "rel_mom12_1",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2"
+   ]
+  },
+  {
+   "source": "backend/data/nifty500.csv",
+   "feature": "resid_mom63",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2"
+   ]
+  },
+  {
+   "source": "backend/data/nifty500.csv",
+   "feature": "downside_vol63",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2"
+   ]
+  },
+  {
+   "source": "backend/data/nifty500.csv",
+   "feature": "skew63",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2"
+   ]
+  },
+  {
+   "source": "backend/data/nifty500.csv",
+   "feature": "sec_breadth",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2"
+   ]
+  },
+  {
+   "source": "research/nse-mto",
+   "feature": "dp21",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/nse-mto",
+   "feature": "dp_surge",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/nse-mto",
+   "feature": "deliv_value63",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/nse-mto",
+   "feature": "dp_signed21",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/earnings/records.json.gz",
+   "feature": "e_rev_yoy",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2"
+   ]
+  },
+  {
+   "source": "research/earnings/records.json.gz",
+   "feature": "e_rev_accel",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2"
+   ]
+  },
+  {
+   "source": "research/earnings/records.json.gz",
+   "feature": "e_np_yoy",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2"
+   ]
+  },
+  {
+   "source": "research/earnings/records.json.gz",
+   "feature": "e_np_accel",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2"
+   ]
+  },
+  {
+   "source": "research/earnings/records.json.gz",
+   "feature": "e_margin",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2"
+   ]
+  },
+  {
+   "source": "research/earnings/records.json.gz",
+   "feature": "e_margin_chg",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2"
+   ]
+  },
+  {
+   "source": "research/earnings/records.json.gz",
+   "feature": "e_loss",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2"
+   ]
+  },
+  {
+   "source": "research/earnings/records.json.gz",
+   "feature": "e_sue_proxy",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2"
+   ]
+  },
+  {
+   "source": "research/nse-announcements",
+   "feature": "ann_cnt21",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/nse-announcements",
+   "feature": "ann_surge",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/nse-announcements",
+   "feature": "res_ret2",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/nse-announcements",
+   "feature": "neg21",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/nse-announcements",
+   "feature": "pos21",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/nse-announcements",
+   "feature": "mgmt63",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/news/nse-pit",
+   "feature": "ins_promo_netsell126",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/news/nse-pit",
+   "feature": "ins_pledge_create63",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/news/nse-pit",
+   "feature": "ins_pledge_invoke126",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/news/nse-pit",
+   "feature": "ins_net_trades63",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "research/order-feasibility-20261125/feasibility.json",
+   "feature": "ord_z20",
+   "transform": "rank_per_origin",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2"
+   ]
+  },
+  {
+   "source": "bench: history-max/^NSEI",
+   "feature": "bench_mom63",
+   "transform": "context_raw",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "bench: history-max/^NSEI",
+   "feature": "bench_vol21",
+   "transform": "context_raw",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "bench: history-max/^NSEI",
+   "feature": "asof_breadth",
+   "transform": "context_raw",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2",
+    "V4_research"
+   ]
+  },
+  {
+   "source": "derived",
+   "feature": "MISSING_SECTOR",
+   "transform": "family_missing_indicator",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2"
+   ]
+  },
+  {
+   "source": "derived",
+   "feature": "MISSING_DELIVERY",
+   "transform": "family_missing_indicator",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2"
+   ]
+  },
+  {
+   "source": "derived",
+   "feature": "MISSING_EARNINGS",
+   "transform": "family_missing_indicator",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2"
+   ]
+  },
+  {
+   "source": "derived",
+   "feature": "MISSING_ANNOUNCEMENTS",
+   "transform": "family_missing_indicator",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2"
+   ]
+  },
+  {
+   "source": "derived",
+   "feature": "MISSING_INSIDER",
+   "transform": "family_missing_indicator",
+   "models": [
+    "STACK_FWD_v1"
+   ]
+  },
+  {
+   "source": "derived",
+   "feature": "MISSING_ORDERS",
+   "transform": "family_missing_indicator",
+   "models": [
+    "STACK_FWD_v1",
+    "STACK_FWD_v2"
+   ]
+  }
+ ],
+ "design_width": {
+  "STACK_FWD_v1": 59,
+  "STACK_FWD_v2": 54
+ },
+ "evidence": {
+  "parity.json": "7d5337f292fda691c272b66f00df8afc072fc66be6169b3fbc8b15011a85da6f",
+  "gate_replay.json": "42dd94baaec06e629a82e71db7ebebe9907fefd0a63071a1155484e193bcbf89",
+  "incident.json": "7faa967d1133a05f937181fac5e2f862c5985208040491ee891aeedab6bc5b69",
+  "unheld_sessions.json": "0f4de55eb996aa47ad71cb4b56806fac0b62f0b1054be5b85c017df6e7d44192"
+ }
+}

@@ -164,6 +164,8 @@ def test_a_late_record_or_a_non_retryable_refusal_is_never_reported_complete(iso
 
 
 def test_the_exit_code_is_nonzero_unless_complete(iso, monkeypatch, capsys):
+    import procgroup as PG
+    monkeypatch.setattr(PG, "REGISTRY", PG.REGISTRY)            # main() sets the global registry; restore it so later tests are not polluted (ops review 8 Dec 2026)
     monkeypatch.setattr(W, "run", lambda wait=False: {"outcome": "INCOMPLETE_REFUSED"})
     monkeypatch.setattr(sys, "argv", ["weekly_emits.py", "run"])
     assert W.main() == 1
@@ -192,3 +194,15 @@ def test_source_lines_in_a_traceback_never_read_as_permanent():
 
 def test_a_range_issue_that_did_not_complete_is_refused_not_wrote():
     assert W.classify(0, {"origin": "2026-12-04", "records_written": 3, "receipt": "MISMATCH"}, "emit") == "REFUSED"
+
+
+def test_breadth_amendment_refusals_are_classified_retryable_or_permanent():
+    """8 Dec 2026: a gate refusal may clear after a source re-sync (retried, bounded); a changed pinned gate or a missing amendment never clears."""
+    def step(cls, reason=None, tail=None):
+        return {"class": cls, "reason": reason, "stderr_tail": tail or []}
+    assert W.retryable(step("REFUSED", "INPUT_GATE_FAILED: SOURCE_STALE[announcements]"))
+    assert not W.retryable(step("REFUSED", "GATE_CHANGED: model_input_gate differ from the amendment's pinned code; nothing issued"))
+    assert not W.retryable(step("REFUSED", "BREADTH_SECTION_CHANGED: the live-breadth code differs from the code the amendment recorded; nothing issued"))
+    assert not W.retryable(step("REFUSED", "AMENDMENT_REQUIRED: STACK_FWD_v1 amendment 2 (live as-of breadth + input gate) is not recorded; nothing issued (fail closed)"))
+    for line in ("AssertionError: amendment 2 parent", "AssertionError: amendment hash", "AssertionError: registration hash", "SystemExit: IDENTITY_UNRESOLVED: x"):
+        assert W.permanent_error(step("ERROR", tail=["Traceback", line])) and not W.retryable(step("ERROR", tail=["Traceback", line]))

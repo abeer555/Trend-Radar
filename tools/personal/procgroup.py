@@ -223,10 +223,10 @@ def run_group(argv: list[str], timeout: float, env: dict | None = None, cwd: str
     p = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=cwd, env=env, start_new_session=True)
     CURRENT.add(p.pid)
     try:
-        _register(p.pid, argv)
-    except OSError:
-        pass
-    try:
+        try:
+            _register(p.pid, argv)                       # inside the outer try (ops review 8 Dec 2026): any exception here still kills the group
+        except OSError:
+            pass
         out, err = p.communicate(timeout=timeout)
         return p.returncode, out, err, False
     except subprocess.TimeoutExpired:

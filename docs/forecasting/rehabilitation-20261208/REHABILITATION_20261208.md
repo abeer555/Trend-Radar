@@ -352,7 +352,7 @@ The registered STACK_FWD_v1 model `1ba5b2d9…` is held fixed on the 407 exposed
 | V0 original (store-gated, indicators) | 0.0518 [0.028, 0.083] | 0.0620 [0.036, 0.092] |
 | V1 original, no indicators | 0.0509 | 0.0616 |
 | V2 reconstructed, indicators | 0.0592 | 0.0622 |
-| **V3 reconstructed, no indicators (corrected system)** | **0.0594 [0.035, 0.088]** | **0.0601 [0.031, 0.091]** |
+| **V3 reconstructed, no indicators** (label "corrected system" withdrawn; see the 8 Dec errata) | **0.0594 [0.035, 0.088]** | **0.0601 [0.031, 0.091]** |
 | 12-1 momentum | 0.0314 [−0.008, 0.066] | – |
 
 **Primary contrasts** (Holm over 8). **All are NOT_DISTINGUISHABLE**, and every Holm p is at least 0.698:
@@ -364,7 +364,7 @@ The registered STACK_FWD_v1 model `1ba5b2d9…` is held fixed on the 407 exposed
 | P3 reconstruction without indicators | +0.0085 [−0.002, +0.017] | −0.0016 |
 | P4 interaction | +0.0011 | −0.0018 |
 
-**Increment of the corrected system over momentum:**
+**Increment of V3 (reconstructed; still membership-carrying via SECTOR/EARNINGS) over momentum:**
 - C +0.029 [−0.004, +0.067], p 0.09;
 - STACK +0.028 [−0.003, +0.065];
 - not established.
@@ -377,9 +377,9 @@ The registered STACK_FWD_v1 model `1ba5b2d9…` is held fixed on the 407 exposed
 | V3 STACK | +0.28 | – | 0.54 |
 | 12-1 momentum | +0.58 | [−0.05, +1.25] | 0.15 |
 
-**Point forecast:** corrected STACK MAE 8.285 against the matured median's 8.236, a gain of −0.048 [−0.147, +0.083]. The original was −0.118. No point skill.
+**Point forecast:** V3 (reconstructed) STACK MAE 8.285 against the matured median's 8.236, a gain of −0.048 [−0.147, +0.083]. The original was −0.118. No point skill.
 
-**Liquidity:** IC by date-effective liquidity tercile (least → most liquid) is 0.090 / 0.062 / 0.026 for corrected C and 0.044 / 0.033 / 0.020 for momentum.
+**Liquidity:** IC by date-effective liquidity tercile (least → most liquid) is 0.090 / 0.062 / 0.026 for V3 (reconstructed) C and 0.044 / 0.033 / 0.020 for momentum.
 
 **Diagnostics by today's store membership (not causal):**
 - Store-present IC is 0.041–0.046 in every variant.
@@ -441,7 +441,7 @@ The registered STACK_FWD_v1 model `1ba5b2d9…` is held fixed on the 407 exposed
 
 **Reading (exploratory, all origins exposed):**
 - The ranking signal survives removing the membership-carrying families. It is about 0.054–0.057 even when today's membership cannot contribute any between-group ordering, against 0.044–0.049 for the original models on the same footing.
-- The strongest supported configuration is therefore V4: no SECTOR, no EARNINGS, no indicators.
+- V4 (no SECTOR, no EARNINGS, no indicators) is therefore the **least membership-dependent** configuration tested. It is **not shown better** than V0 or V3 (V4−V3 +0.004 [−0.011, +0.014] for STACK, −0.0002 for C), and it was chosen post hoc. *(Wording corrected 8 Dec 2026 after the independent re-review; it previously read "the strongest supported configuration".)*
 - It is still **not** distinguishable from 12-1 momentum.
 - It is still concentrated in illiquid names.
 - Its non-price families still predict membership somewhat (0.78), so V4 is the least membership-dependent version, not a proven survivorship-free one.
@@ -450,14 +450,14 @@ The registered STACK_FWD_v1 model `1ba5b2d9…` is held fixed on the 407 exposed
 
 **Tool:** `a1r_ceiling.py`; output in `a1r-attribution-20261208/ceiling.json`.
 
-- **Redundancy:** about 2.4–2.5 effective independent rankers, unchanged by the correction (corrected C vs original C 0.83; vs momentum 0.26).
-- **Held point information:** within-origin Pearson is 0.052 for corrected STACK (0.044 original) against the consolidation's *conditional* planning requirement of about 0.137 for +0.10 pp. The point target stays out of reach; this is a planning calculation, not a universal bound.
+- **Redundancy:** about 2.4–2.5 effective independent rankers, unchanged by the correction (V3 reconstructed C vs original C 0.83; vs momentum 0.26).
+- **Held point information:** within-origin Pearson is 0.052 for V3 (reconstructed) STACK (0.044 original) against the consolidation's *conditional* planning requirement of about 0.137 for +0.10 pp. The point target stays out of reach; this is a planning calculation, not a universal bound.
 - **Squared-error decomposition against the median:**
-  - corrected STACK: timing +0.41, cross-section −0.14;
+  - V3 (reconstructed) STACK: timing +0.41, cross-section −0.14;
   - original: timing +1.56, cross-section +0.21.
 
   The correction removed most of the cross-sectional excess error; the remaining point loss is market timing. The timing-versus-cross-section split was already examined in A1 on 25 Nov (cross-sectional part alone ≤ +0.008 pp), so it is not a materially new mechanism.
-- **Out-of-sample combination of corrected C with momentum** (weights from the previous 52 origins): +0.006 [−0.039, +0.042] over momentum. Complementarity is not established.
+- **Out-of-sample combination of V3 (reconstructed) C with momentum** (weights from the previous 52 origins): +0.006 [−0.039, +0.042] over momentum. Complementarity is not established.
 
 **New predictive mechanism: none qualifies,** and none was run. The V4 cell of §9a is an attribution control, not a new mechanism. The specific remaining bottleneck is:
 - no stock-specific information that is dense and point-in-time beyond price and liquidity;
@@ -479,7 +479,7 @@ The registered STACK_FWD_v1 model `1ba5b2d9…` is held fixed on the 407 exposed
 **Add-on** (`a1r_candidates.csv.gz` + `a1r_addon.json`, from `a1r_snapshot.py`):
 - The V4 C_R and STACK_R are fitted on 182,142 matured rows, with the live breadth set.
 - Served percentiles are ranked **among the RANKED names only** (214), following the review.
-- V4 C_R correlates 0.72 with the corrected consensus among ranked names.
+- V4 C_R correlates 0.72 with the breadth-fixed consensus among ranked names.
 - The stock page shows it for RANKED names only. It is labelled "built without the inputs that depend on today's index membership … not validated, not registered".
 - Low-support names stay withheld. The earlier V3 add-on still placed them low, at a mean percentile of 0.17.
 
@@ -569,3 +569,23 @@ REV_FWD_v1 uses its own features and is not affected; its scorer is the RANGE_IV
 4. Public push of the local commits (the fork is public).
 5. Whether a V4 C prospective record is wanted (not recommended now; §11).
 6. 2027 holiday master: not yet published by the exchange. The weekly refresh re-syncs it, and scoring waits for it.
+
+
+## Errata (8 Dec 2026, after the independent methodology re-review, Reviewer B)
+
+The re-review reproduced every V4 number from the saved predictions and labels. It found two wording over-claims, both corrected above:
+1. "corrected" is no longer used for V3 or V4. V3 carries today's membership through SECTOR and EARNINGS; "reconstructed" is used instead.
+2. V4 is "least membership-dependent; not shown better", not "the strongest supported configuration".
+
+The stock page label now reads "Reconstructed research rank (post-hoc, exploratory)".
+
+Residuals recorded by the reviewer:
+- The V4 non-price membership AUC of 0.78 is mostly delivery and volume, i.e. liquidity.
+- V4 still places store-absent names at a mean percentile of 0.41 against 0.46 realised.
+- V4 C IC by liquidity tercile is 0.081 / 0.059 / 0.038.
+- V4 STACK MAE is 8.297 against the matured median's 8.2362.
+- `a1r_features.py` was edited in place for `--tag r2`, so the primary protocol's pinned hash (`5da64d6a…`) no longer matches the file. The primary artifacts and their input hashes are intact.
+- `earnings_records_rekeyed_to_issuer` is 0 in both builds, so the EARNINGS re-keying of R4 did nothing.
+- V4−V3 mixes the A1R2 rule changes with the family removal.
+
+Details: docs/forecasting/equivalence-20261208/EQUIVALENCE_20261208.md section 7.

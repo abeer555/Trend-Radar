@@ -41,7 +41,7 @@ function ResearchSnapshotBlock({ rs }: { rs?: ResearchSnapshot }) {
       {rs.range_pct && <p className="text-xs text-muted">Range: {signedPct(rs.range_pct.q05)} to {signedPct(rs.range_pct.q95)} ({rs.range_pct.basis}); {rs.range_note}.</p>}
       {rs.corrected_candidate && rs.corrected_candidate.c_pct != null && (
         <div className="mt-2" data-testid="research-corrected-candidate">
-          <p>Corrected research rank: <span className="tabular-nums">{rs.corrected_candidate.c_pct.toFixed(0)}</span> of 100</p>
+          <p>Reconstructed research rank (post-hoc, exploratory): <span className="tabular-nums">{rs.corrected_candidate.c_pct.toFixed(0)}</span> of 100</p>
           <p className="text-xs text-muted">{rs.corrected_candidate.label}</p>
           <p className="text-xs text-muted">Inputs present: {Object.entries(rs.corrected_candidate.support).map(([f, ok]) => `${f.toLowerCase()} ${ok ? "yes" : "no"}`).join(" · ")}</p>
         </div>

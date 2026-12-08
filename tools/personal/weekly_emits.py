@@ -44,7 +44,8 @@ STEP_TIMEOUT_S = 45 * 60
 RETRYABLE_HINTS = ("STALE_INPUTS", "not yet published", "not yet", "EMPTY_ROSTER", "LOCKED", "INPUT_GATE_FAILED")   # a gate refusal may clear after a source re-sync; GATE_CHANGED / AMENDMENT_REQUIRED are permanent
 # an ERROR step is retried in the next bounded round unless its stderr shows a PERMANENT scientific or configuration failure (a contract that does not
 # verify, scoring blocked by a missing amendment, a refused stale/mismatched input table): those stop the chain, never loop
-PERMANENT_ERROR_HINTS = ("does not verify", "scoring BLOCKED", "SECTOR_TABLE_MISMATCH", "refusing a REAL", "does not match the registration")
+PERMANENT_ERROR_HINTS = ("does not verify", "scoring BLOCKED", "SECTOR_TABLE_MISMATCH", "refusing a REAL", "does not match the registration",
+                         "amendment hash", "amendment 2 hash", "amendment parent", "amendment 2 parent", "registration hash", "IDENTITY_UNRESOLVED", "LABEL_REKEY_FAILED")
 
 
 def last_json(text: str) -> dict | None:
@@ -176,6 +177,8 @@ def run(wait: bool = False, runner=subprocess_runner, now_fn=lambda: dt.datetime
                 if refused or late:
                     entry["attention"] = {"refused_not_retryable": refused, "written_not_prospective": late}
                 break
+            if k == MAX_ROUNDS - 1:
+                continue                                                          # last round: no sleep before INCOMPLETE_ROUNDS_EXHAUSTED
             nxt = now_fn() + POLL
             if not wait or nxt >= dl:
                 transient = any(s["class"] == "ERROR" for s in pending)

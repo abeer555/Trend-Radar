@@ -71,7 +71,7 @@ def _corrected(d: Path, sym: str, status: str) -> dict | None:
     r = row.iloc[0]
     fams = ("ANNOUNCEMENTS", "INSIDER", "DELIVERY")
     return {"status": "EXPLORATORY_RESEARCH", "variant": addon.get("variant"),
-            "label": "Reconstructed-information research ranking: built without the inputs that depend on today's index membership (sector, results filings) and without missing-data penalties. Not validated, not registered.",
+            "label": "Reconstructed-information research ranking (post-hoc variant, exploratory): built without the inputs that depend on today's index membership (sector, results filings) and without missing-data penalties. Not shown better than the registered ranking or than 12-1 momentum. Not validated, not registered.",
             "c_pct": _pct(r.get("C_R_pct")), "stack_pct": _pct(r.get("STACK_R_pct")),
             "support": {f: bool(r.get(f"support_{f}")) for f in fams if f"support_{f}" in c.columns},
             "historical_ic": addon.get("historical_ic_v4") or addon.get("historical_ic_v3")}

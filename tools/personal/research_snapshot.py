@@ -114,6 +114,7 @@ def build(origins: list[str], c) -> Path:
     dates = list(c["bp"].dates)
     tags = json.loads((L.OUT / "issuance.json").read_text())["issued"]
     frozen, idmap, same = SF.map_frozen_ids(c["info"], c["row_of"], c["bp"].close, {d: k for k, d in enumerate(dates)}, L.load_issued(), tags)
+    idmap.to_csv(work / "identity_map.csv.gz", index=False)          # the input gate's historical-parity check keys frozen rows through it
     live, members = {}, {}
     for o in origins:
         i = dates.index(o)
@@ -299,6 +300,17 @@ def run(replay: list[str]) -> dict:
     import agg_all_signals_a1 as A_
     cards = {"STACK_refit": model_card("STACK_refit", blob_s, work, s_cut, cutoff, 0.5 * (A_.rpred(m_stack["ridge"], Z[live_cut]) + m_stack["gbt"].predict(Z[live_cut])), {"gbt_random_state": 0}),
              "C_refit": model_card("C_refit", pickle.dumps(m_c), work, s_cut, cutoff, 0.5 * (A_.rpred(m_c["ridge"], Z[live_cut]) + m_c["gbt"].predict(Z[live_cut])), {"gbt_random_state": 0})}
+    # model-input gate (breadth incident, 8 Dec 2026): the cutoff origin's live matrix, design and each served model are qualified before anything is
+    # written; a hard failure refuses the snapshot (no manifest, so nothing is served) and leaves a receipt
+    import stack_live_inputs as SL
+    gates = {}
+    for nm, mdl_, blob_ in (("STACK_frozen", m_frozen, blob_f), ("STACK_refit", m_stack, blob_s)):
+        gates[nm] = SL.gate(study=f"RESEARCH_SNAPSHOT/{nm}", work=work, c=c, origin=cutoff, i=s_cut, members=int(live_cut.sum()), Z=Z, meta=meta, mdl=mdl_, blob=blob_, h=sha(blob_))
+    if any(g["status"] != "QUALIFIED" for g in gates.values()):
+        SNAP.mkdir(parents=True, exist_ok=True)
+        (SNAP / f"REFUSED_{cutoff}__{created:%Y%m%dT%H%M%SZ}.json").write_text(json.dumps(gates, indent=1, default=str))
+        raise SystemExit("INPUT_GATE_FAILED: " + "; ".join(f"{k}: {[h['check'] for h in g['hard_failures']]}" for k, g in gates.items() if g["status"] != "QUALIFIED"))
+    flagged = set(SL.flagged_rows(gates["STACK_frozen"]))
     outdir = SNAP / f"{cutoff}__{created:%Y%m%dT%H%M%SZ}"
     outdir.mkdir(parents=True, exist_ok=False)
     info = c["info"]
@@ -313,6 +325,7 @@ def run(replay: list[str]) -> dict:
         f_["C_refit"] = 0.5 * (A.rpred(m_c["ridge"], Z[live]) + m_c["gbt"].predict(Z[live]))
         f_["mom12_1"] = d_["X"][live, names.index("mom12_1")]
         f_["features_missing"] = np.isnan(d_["X"][live]).sum(axis=1)
+        f_["gate_flag"] = [("FLAGGED_OUTSIDE_TRAINING_SUPPORT" if int(a) in flagged else "") if o == cutoff else "" for a in a_live]
         for k in ("STACK_frozen", "STACK_refit", "C_refit", "mom12_1"):
             f_[f"pct_{k}"] = f_[k].rank(pct=True)
         f_["consensus_pct"] = (f_.pct_C_refit + f_.pct_STACK_refit) / 2
@@ -364,6 +377,9 @@ def run(replay: list[str]) -> dict:
            "inputs": {"earnings_records_sha256": sha((R / "earnings/records.json.gz").read_bytes()), "announcements_index_sha256": sha((R / "nse-announcements/index.sqlite").read_bytes()),
                       "exchange_file_cutoff_sha256": sha((R / "nse-bhavcopy" / f"{cutoff}.zip").read_bytes()), "nsei_history_sha256": sha((R / "history-max/^NSEI.csv.gz").read_bytes()),
                       "identity_map": json.loads((work / "identity_map.json").read_text()), "features_sha256": sha((work / "features.npz").read_bytes()), "rows_sha256": sha((work / "rows.csv.gz").read_bytes())},
+           "input_gate": {k: {"status": g["status"], "receipt_sha256": g["receipt_sha256"], "gate_code_sha256": g["gate_code_sha256"],
+                              "warnings": [{kk: vv for kk, vv in w.items() if kk != "detail"} for w in g["warnings"]], "flagged_rows": SL.flagged_rows(g),
+                              "info": {kk: g["info"].get(kk) for kk in ("asof_breadth", "context_training_percentile", "prediction_level", "ridge_gbt_spearman_reference")}} for k, g in gates.items()},
            "parity_2026_11_20": parity, "registered_journals_unchanged": before == after, "journal_fingerprints": after, "inputs_freshness": inputs_freshness(),
            "support_policy": "consensus_pct_served ranks only FULL/PARTIAL names (re-ranked among them); LOW_SUPPORT and NOT_APPLICABLE are WITHHELD; the raw model percentiles stay in the file for audit (missingness-d2: a survivorship-learned penalty, not evidence)",
            "limitations": ["EXPLORATORY: no model here is validated; C is a challenger whose historical edge over STACK (+0.010 [-0.003, +0.022]) is unconfirmed",
