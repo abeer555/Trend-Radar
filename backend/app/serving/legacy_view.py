@@ -6,6 +6,7 @@ except that the stock record's "200-day MA rising" checklist item is read back f
 from __future__ import annotations
 
 import os
+import threading
 from typing import Any
 
 from app.scans.rights import SERVING_MODES, rights_allowed
@@ -44,6 +45,9 @@ def _artifact_identity(store) -> tuple:
     return tuple(out)
 
 
+_verify_lock = threading.Lock()
+
+
 def _pinned(store):
     pin = store.pin()
     key = (pin.scan_run_id, pin.manifest_digest, pin.pointer_version, _store_identity(store))
@@ -53,10 +57,19 @@ def _pinned(store):
         if not rights_allowed(manifest.get("rights_mode")):      # rights are decided on EVERY call, cached or not
             raise ServingError("RIGHTS_BLOCKED", 403)
         return hit[1]
-    manifest, items, published = verified(store, pin, modes=SERVING_MODES, detail=True)
-    result = (pin, manifest, items, published)
-    _cache["v"] = (key, result)
-    return result
+    # single flight (8 Dec 2026): the dashboard's first load sends leaderboard, sectors and status together; without this lock each cold request verified
+    # the whole generation in parallel threads (CPU-bound, so each took about three times as long) and the status line could stay "Checking..." for
+    # more than 5 s (the intermittent unified-gate failure at 768/1024 px). The first caller verifies; the others wait and reuse its result.
+    with _verify_lock:
+        hit = _cache.get("v")
+        if hit is not None and hit[0] == key:
+            if not rights_allowed(hit[1][1].get("rights_mode")):
+                raise ServingError("RIGHTS_BLOCKED", 403)
+            return hit[1]
+        manifest, items, published = verified(store, pin, modes=SERVING_MODES, detail=True)
+        result = (pin, manifest, items, published)
+        _cache["v"] = (key, result)
+        return result
 
 
 def _with_view(env: dict) -> dict:

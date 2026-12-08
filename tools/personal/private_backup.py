@@ -34,7 +34,7 @@ DEST = HOME / "backups" / "private-store"
 FAMILIES = {   # artifact family -> glob under private-data (a sample of each is restored and opened)
     "exchange_bhavcopy": "research/nse-bhavcopy/2026-1*.zip", "exchange_fo": "research/nse-fo/2026-1*.csv.gz", "exchange_pr_raw": "research/nse-fo-pr-raw/pr/2026-1*.zip",
     "delivery": "research/nse-mto/2026-1*.dat.gz", "announcements_index": "research/nse-announcements/index.sqlite", "earnings_records": "research/earnings/records.json.gz",
-    "provider_history": "research/history-max/*.csv.gz", "benchmark_labels": "research/benchmark-verify-20261125/labels-v2.csv.gz",
+    "provider_history": "research/history-generations/*/*.csv.gz", "benchmark_labels": "research/benchmark-verify-20261125/labels-v2.csv.gz",
     "frozen_issuance": "research/liquid250-benchmark-20261125/issuance.json", "saved_predictions": "research/*/predictions.csv.gz",
     "protocols": "research/*/protocol.json", "frozen_models": "research/stack-fwd/models/*.pkl",
     "journal_dist": "research/shadow/*.ndjson", "journal_range_iv": "research/range-iv-shadow/*.ndjson", "journal_stack_fwd": "research/stack-fwd/*.ndjson",
@@ -60,6 +60,30 @@ def manifest(root: Path) -> dict:
     return files
 
 
+def _relink(out: Path) -> dict:
+    """a symlink copied from the live store (history-max -> history-generations/<gen>, 2 Dec 2026) keeps its ABSOLUTE target, so the backup would point
+    back into the live store: every such link is rewritten to a RELATIVE link to the backup's own copy (8 Dec 2026); a link that leaves the store is
+    refused. Returns {link path: relative target}."""
+    import os
+    links = {}
+    for f in sorted(out.rglob("*")):
+        if not f.is_symlink():
+            continue
+        t = Path(os.readlink(f))
+        tgt = t if t.is_absolute() else (f.parent / t)
+        try:
+            rel_in_store = Path(os.path.normpath(tgt)).relative_to(SRC) if t.is_absolute() else Path(os.path.normpath(tgt)).relative_to(out)
+        except ValueError:
+            raise SystemExit(f"refusing: {f} links outside the private store ({t})")
+        new_t = os.path.relpath(out / rel_in_store, f.parent)
+        f.unlink()
+        f.symlink_to(new_t)
+        if not f.exists():
+            raise SystemExit(f"relinked {f} does not resolve inside the backup")
+        links[str(f.relative_to(out))] = new_t
+    return links
+
+
 def snapshot(dest_root: Path = DEST) -> Path:
     ts = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     out = dest_root / ts
@@ -70,12 +94,13 @@ def snapshot(dest_root: Path = DEST) -> Path:
         r2 = subprocess.run(["cp", "-Rp", str(SRC), str(out)], capture_output=True, text=True)
         if r2.returncode != 0:
             raise SystemExit(f"copy failed: {r.stderr.strip()} / {r2.stderr.strip()}")
+    links = _relink(out)
     files = manifest(out)
     src = manifest(SRC)
     diff = sorted(k for k in src if k not in files or files[k]["sha256"] != src[k]["sha256"])
     m = {"kind": "PRIVATE_STORE_BACKUP", "created_utc": ts, "source": str(SRC), "copy": str(out), "files": len(files), "bytes": sum(v["bytes"] for v in files.values()),
          "differs_from_live_at_end": diff[:50], "n_differs": len(diff), "off_device": False,
-         "note": "same-disk versioned copy; protects against tool and publication defects, not device loss", "manifest": files}
+         "note": "same-disk versioned copy; protects against tool and publication defects, not device loss", "symlinks": links, "manifest": files}
     (out / "MANIFEST.json").write_text(json.dumps(m, indent=0, sort_keys=True))
     return out
 

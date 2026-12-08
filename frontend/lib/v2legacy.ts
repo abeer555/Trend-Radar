@@ -186,10 +186,11 @@ export const fetchForecastUniverse = (): Promise<ForecastUniverse> => servingJso
 export interface ContextItem { group: string; key: string; label: string; unit: "pct" | "ann" | "num" | "inr" | "pp"; value: number | null; percentile: number | null; meaning: string }
 export interface ContextAnnouncement { time_ist: string; category: string; subject: string }
 export interface InsiderGroup { category: string; mode: string; disclosures: number; shares: number; value_inr: number }
+export interface CorrectedCandidate { status: "EXPLORATORY_RESEARCH"; variant?: string; label: string; c_pct: number | null; stack_pct: number | null; support: Record<string, boolean>; historical_ic?: Record<string, number | null> }
 export interface ResearchSnapshot {
   schema: string; state: "AVAILABLE" | "UNAVAILABLE"; reason?: string; status?: "EXPLORATORY_RESEARCH"; label?: string; snapshot?: string; cutoff_session?: string; created_utc?: string;
   entry_session?: string; exit_session?: string; support_class?: string; rank_status?: "RANKED" | "WITHHELD_LOW_SUPPORT" | "WITHHELD_NOT_AN_EQUITY" | "WITHHELD_UNVERIFIED_INSTRUMENT" | "UNCLASSIFIED";
-  stale?: boolean; age_days?: number;
+  stale?: boolean; age_days?: number; corrected_candidate?: CorrectedCandidate | null;
   rank_pct?: number | null; rank_note?: string; withheld_reason?: string | null; disagreement_C_vs_STACK?: number | null; point_h20_pct?: number | null; point_note?: string;
   p_positive_unconditional?: number | null; p_note?: string; range_pct?: { q05: number; q95: number; basis: string }; range_note?: string;
   freshness?: { history_generation?: string; history_generation_qualified?: boolean; history_generation_expected_session?: string } | null;

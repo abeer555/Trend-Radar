@@ -41,7 +41,10 @@ MAX_ROUNDS = 8
 POLL = dt.timedelta(minutes=30)
 EMIT_LATEST_START_BEFORE_OPEN = dt.timedelta(minutes=40)   # the emit studies' own deadline is the next regular open (not open - 45 min, which is DIST_RISK_v1's)
 STEP_TIMEOUT_S = 45 * 60
-RETRYABLE_HINTS = ("STALE_INPUTS", "not yet published", "not yet", "EMPTY_ROSTER")
+RETRYABLE_HINTS = ("STALE_INPUTS", "not yet published", "not yet", "EMPTY_ROSTER", "LOCKED")
+# an ERROR step is retried in the next bounded round unless its stderr shows a PERMANENT scientific or configuration failure (a contract that does not
+# verify, scoring blocked by a missing amendment, a refused stale/mismatched input table): those stop the chain, never loop
+PERMANENT_ERROR_HINTS = ("does not verify", "scoring BLOCKED", "SECTOR_TABLE_MISMATCH", "refusing a REAL", "does not match the registration")
 
 
 def last_json(text: str) -> dict | None:
@@ -59,6 +62,8 @@ def classify(rc: int, out: dict | None, cmd: str) -> str:
         return "ERROR"
     if cmd == "score":
         return "WROTE" if out.get("scored", 0) else "NOTHING_DUE"                 # range_iv_shadow score returns {"scored": n}
+    if out.get("receipt") == "MISMATCH":
+        return "REFUSED"                                                            # range_iv_shadow: the issue did not complete against its eligible population
     if (out.get("records_written") or 0) > 0:
         return "WROTE"
     reason = str(out.get("reason", ""))
@@ -68,7 +73,15 @@ def classify(rc: int, out: dict | None, cmd: str) -> str:
 
 
 def retryable(step: dict) -> bool:
+    if step["class"] == "ERROR":
+        return not permanent_error(step)
     return step["class"] == "REFUSED" and any(h in str(step.get("reason", "")) for h in RETRYABLE_HINTS)
+
+
+def permanent_error(step: dict) -> bool:
+    """only the exception line (the last stderr line) is read: source lines in a traceback (e.g. 'am = amendment()') never match (ops review 8 Dec 2026)."""
+    tail = [str(x) for x in (step.get("stderr_tail") or []) if str(x).strip()]
+    return step["class"] == "ERROR" and bool(tail) and any(h in tail[-1] for h in PERMANENT_ERROR_HINTS)
 
 
 def subprocess_runner(tool: str, cmd: str) -> tuple[int, str, str]:
@@ -148,9 +161,12 @@ def run(wait: bool = False, runner=subprocess_runner, now_fn=lambda: dt.datetime
             steps = run_chain(runner)
             entry["rounds"].append({"round": k + 1, "at_ist": now_fn().isoformat(timespec="minutes"), "steps": steps})
             pending = [s for s in steps if retryable(s)]
-            if any(s["class"] == "ERROR" for s in steps):
-                entry["outcome"] = "ERROR"
-                break
+            permanent = [s["step"] for s in steps if permanent_error(s)]
+            if permanent:
+                entry["permanent_errors"] = permanent            # recorded; the OTHER studies' retryable steps are still retried (scoring never gates issuance)
+                if not pending:
+                    entry["outcome"] = "ERROR"
+                    break
             if not pending:
                 good = all(s["class"] in ("ALREADY", "NOTHING_DUE") or (s["class"] == "WROTE" and (s["grade"] in (None, "PROSPECTIVE") or s["step"].endswith(" score")))
                            for s in steps)
@@ -162,7 +178,8 @@ def run(wait: bool = False, runner=subprocess_runner, now_fn=lambda: dt.datetime
                 break
             nxt = now_fn() + POLL
             if not wait or nxt >= dl:
-                entry["outcome"] = "INCOMPLETE_REFUSED" if not wait else "INCOMPLETE_DEADLINE"
+                transient = any(s["class"] == "ERROR" for s in pending)
+                entry["outcome"] = ("ERROR" if transient or entry.get("permanent_errors") else "INCOMPLETE_REFUSED") if not wait else "INCOMPLETE_DEADLINE"
                 break
             while now_fn() < nxt:
                 _sleep(min(60.0, (nxt - now_fn()).total_seconds()))
@@ -189,6 +206,12 @@ def main() -> int:
     ap.add_argument("cmd", choices=("run", "status"))
     ap.add_argument("--wait", action="store_true", help="re-run refused steps every 30 minutes until the issuance deadline (bounded)")
     a = ap.parse_args()
+    if a.cmd == "run":
+        import procgroup
+        procgroup.REGISTRY = RESEARCH / ".procgroups"
+        reaped = [r for r in procgroup.reap_orphans() if r["action"] != "KEPT_OWNER_ALIVE"]
+        if reaped:
+            append_log({"kind": "ORPHANS_RECONCILED", "at_ist": dt.datetime.now(IST).isoformat(timespec="minutes"), "groups": reaped})
     out = run(wait=a.wait) if a.cmd == "run" else status()
     print(json.dumps(out, indent=1, default=str))
     return 0 if a.cmd == "status" or out.get("outcome") == "COMPLETE" else 1

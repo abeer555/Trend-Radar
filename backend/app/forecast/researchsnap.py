@@ -44,6 +44,39 @@ def _num(v) -> float | None:
     return f if math.isfinite(f) else None
 
 
+# shown for RANKED names only: on the 4 Dec 2026 snapshot the corrected candidate still placed the 19 low-support names at a mean percentile of 0.17
+# (11 of 19 in the bottom 30; the old consensus 0.10): better, but not neutral (the tree half reads a pattern of neutral-zero inputs), so a low-support
+# name keeps its withheld rank and gets no corrected rank either
+CORRECTED_SHOWN_FOR = ("RANKED",)
+
+
+def _pct(v) -> float | None:
+    f = _num(v)
+    return None if f is None else round(100.0 * f, 2)
+
+
+def _corrected(d: Path, sym: str, status: str) -> dict | None:
+    """the corrected-information exploratory candidate (a1r_snapshot.py add-on: reconstructed features without the survivorship channel; absent
+    families are neutral, never a penalty). None when the add-on is absent or unreadable, or for instruments it never covers (ETFs, unverified)."""
+    if status not in CORRECTED_SHOWN_FOR:
+        return None
+    try:
+        addon = json.loads((d / "a1r_addon.json").read_text())
+        c = pd.read_csv(io.BytesIO(gzip.decompress((d / "a1r_candidates.csv.gz").read_bytes())))
+    except Exception:          # noqa: BLE001 - absent or corrupt add-on: the block is shown without it
+        return None
+    row = c[c["symbol"] == sym]
+    if row.empty:
+        return None
+    r = row.iloc[0]
+    fams = ("ANNOUNCEMENTS", "INSIDER", "DELIVERY")
+    return {"status": "EXPLORATORY_RESEARCH", "variant": addon.get("variant"),
+            "label": "Reconstructed-information research ranking: built without the inputs that depend on today's index membership (sector, results filings) and without missing-data penalties. Not validated, not registered.",
+            "c_pct": _pct(r.get("C_R_pct")), "stack_pct": _pct(r.get("STACK_R_pct")),
+            "support": {f: bool(r.get(f"support_{f}")) for f in fams if f"support_{f}" in c.columns},
+            "historical_ic": addon.get("historical_ic_v4") or addon.get("historical_ic_v3")}
+
+
 def block(root: Path | None, ticker: str, now=None) -> dict:
     import datetime as dt
     sym = ticker[:-3] if ticker.endswith(".NS") else ticker
@@ -82,6 +115,7 @@ def block(root: Path | None, ticker: str, now=None) -> dict:
     elif ew5 is not None and ew95 is not None:
         out["range_pct"] = {"q05": 100 * math.expm1(ew5), "q95": 100 * math.expm1(ew95), "basis": "recent exchange-price volatility (RANGE_IV_v1 EWMA method)"}
     out["range_note"] = "90% range of the return over the stated window; calibrated on history only (its prospective study has no counted week yet)"
+    out["corrected_candidate"] = _corrected(d, sym, status)
     try:
         created = dt.datetime.fromisoformat(str(man.get("created_utc")))
         age = ((now or dt.datetime.now(dt.timezone.utc)) - created).total_seconds() / 86400

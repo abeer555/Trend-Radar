@@ -41,8 +41,9 @@ def _isolated(monkeypatch, tmp_path):
     (at(2026, 11, 27, 16, 0), "RUN"),
     (at(2026, 11, 28, 10, 0), "RUN"),           # asleep on Friday evening, awake on Saturday
     (at(2026, 11, 29, 23, 0), "RUN"),           # Sunday night
-    (at(2026, 11, 30, 6, 29), "RUN"),           # Monday morning, the last minute a 120-minute run can still finish 45 minutes before the open
-    (at(2026, 11, 30, 6, 30), "MISSED"),
+    (at(2026, 11, 30, 5, 59), "RUN"),           # Monday morning, the last minute a 150-minute run (budget raised 8 Dec 2026) can still finish 45 minutes before the open
+    (at(2026, 11, 30, 6, 0), "MISSED"),
+    (at(2026, 11, 30, 6, 29), "MISSED"),        # was the latest start under the 120-minute budget
     (at(2026, 11, 30, 8, 20), "MISSED"),
     (at(2026, 11, 30, 9, 20), "MISSED"),        # after the entry open: a missed entry stays missed
     (at(2026, 11, 30, 16, 30), "SKIP"),         # Monday evening: Monday is not the last session of its week
@@ -65,7 +66,7 @@ def test_a_holiday_friday_moves_the_origin_to_thursday_and_the_job_that_fires_on
 
 def test_a_monday_holiday_moves_the_deadline_to_tuesday_so_the_window_is_longer():
     d = SR.decide(at(2026, 12, 11, 18, 30), set(), CAL)                                    # Friday 11 Dec; Monday 14 Dec is a holiday
-    assert d["decision"] == "RUN" and d["entry_open_ist"].startswith("2026-12-15T09:15") and d["latest_start_ist"].startswith("2026-12-15T06:30")
+    assert d["decision"] == "RUN" and d["entry_open_ist"].startswith("2026-12-15T09:15") and d["latest_start_ist"].startswith("2026-12-15T06:00")
     assert SR.decide(at(2026, 12, 14, 12, 0), set(), CAL)["decision"] == "RUN"             # Monday noon (a holiday): still before Tuesday's latest start
     assert SR.decide(at(2026, 12, 15, 7, 0), set(), CAL)["decision"] == "MISSED"
 
@@ -73,7 +74,7 @@ def test_a_monday_holiday_moves_the_deadline_to_tuesday_so_the_window_is_longer(
 def test_the_decision_is_made_in_ist_whatever_the_clock_zone_of_the_caller():
     utc = at(2026, 11, 27, 18, 30).astimezone(dt.timezone.utc)
     d = SR.decide(utc, set(), CAL)
-    assert d["decision"] == "RUN" and d["expected_session"] == "2026-11-27" and d["now_ist"].endswith("+05:30") and d["deadline_ist"].startswith("2026-11-30T08:30") and d["latest_start_ist"].startswith("2026-11-30T06:30")
+    assert d["decision"] == "RUN" and d["expected_session"] == "2026-11-27" and d["now_ist"].endswith("+05:30") and d["deadline_ist"].startswith("2026-11-30T08:30") and d["latest_start_ist"].startswith("2026-11-30T06:00")
     pst = dt.datetime(2026, 11, 27, 5, 0, tzinfo=dt.timezone(dt.timedelta(hours=-8)))      # a Mac that has moved to the US west coast fires at 05:00 local on Friday = 18:30 IST: the same decision
     assert SR.decide(pst, set(), CAL)["decision"] == "RUN"
 
@@ -116,7 +117,7 @@ def test_every_closed_unrecorded_origin_is_accounted_once_across_a_multi_week_wa
 
 
 def test_an_origin_whose_window_is_still_open_is_not_accounted_as_missed():
-    assert SR.account_missed(at(2026, 11, 28, 10, 0), CAL, {"2026-11-20"}) == []           # 27 Nov: the run can still start until Monday 06:30
+    assert SR.account_missed(at(2026, 11, 28, 10, 0), CAL, {"2026-11-20"}) == []           # 27 Nov: the run can still start until Monday 06:00 (150-minute budget)
     assert [m["origin"] for m in SR.account_missed(at(2026, 11, 30, 6, 30), CAL, {"2026-11-20"})] == ["2026-11-27"]
 
 

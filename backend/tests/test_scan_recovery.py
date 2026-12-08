@@ -451,8 +451,8 @@ def test_a_sleep_that_jumps_past_the_latest_start_ends_the_loop_without_another_
 
 def test_a_run_that_ends_after_the_latest_start_accounts_the_origin_missed_itself(sched, monkeypatch):
     plan, clock, tmp = sched
-    clock["now"] = at(2026, 11, 30, 6, 15)
-    out = SR.run(clock["now"], cal=CAL)                                                      # one attempt, finished 06:35 > latest start 06:30
+    clock["now"] = at(2026, 11, 30, 5, 45)
+    out = SR.run(clock["now"], cal=CAL)                                                      # one attempt, finished 06:05 > latest start 06:00 (150-minute budget)
     assert out["terminal"] == "DEADLINE" and kinds(tmp).count("ORIGIN_MISSED") == 1
 
 

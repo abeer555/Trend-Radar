@@ -605,6 +605,28 @@ Evidence: `private-data/research/confirm-repair-20261123/` (scripts, outputs, re
 - (g) Owner: A1 store gating as a v2 feature version.
 - (h) Sync the 2027 holiday master before the first 2027 holiday week.
 
+**Checkpoint 8 Dec 2026 (scientific rehabilitation directive; receipt `rehabilitation-20261208/REHABILITATION_20261208.md`).**
+
+**RANGE_IV_v1 scorer:**
+- Amended three times through hash-linked amendments (`850c58c7…`, `a9eeaa67…`, `38e33134…`), with the scorer-section hash verified before any score.
+- No outcome existed when any of them was recorded.
+- STACK_FWD v1/v2 and REV_FWD score through it by reference.
+
+**Operations:**
+- RANGE completion receipts, retries, exit codes and the orphan reaper are hardened.
+- Budget 150 minutes (latest start Mon 06:00).
+- The dashboard flake was root-caused and fixed.
+
+**Survivorship:**
+- The store gate was an acquisition gate.
+- Departed sources were acquired.
+- The attribution study (`98af9ec9…` plus a post-hoc amendment) finds the ranking IC is not inflated by the indicator channel. With SECTOR and EARNINGS removed (V4) the IC is 0.060–0.063, and 0.054–0.057 within membership. Still not distinguishable from momentum, and no point skill.
+
+**Queue:**
+- (i) **URGENT, owner:** the live as-of breadth defect in the registered STACK_FWD v1/v2 (report §12), before Fri 11 Dec.
+- (j) Owner: the departed-issuer EARNINGS acquisition (~25.9k documents).
+- (k) Owner: off-device backup, public push, the 2027 holiday master (not yet published by the exchange).
+
 ## 26. Addendum, 24 Nov 2026 (owner implementation mandate: audit findings I01–I16)
 
 The full receipt is `docs/forecasting/final-plan/IMPLEMENTATION_RECEIPT_20261124.md`. It covers dispositions, the fixture map, the end-to-end proof, the final gates and the verdict.

@@ -64,6 +64,7 @@ EXPECTED = [
     "refusals wrote nothing",
     "the refused origin issues normally once inputs are complete and the lock is free",
     "scorer before maturity: nothing scored (exit file not held)",
+    "RANGE_IV_v1 scorer amendment 1: nothing is scored until the exit session's corporate-action (Bc) file is held",
     "matured scoring: log(exit close x share multiplier / entry open); entitlement case unresolved",
     "scorer ignores the legacy record and abandoned partial records",
     "re-score is idempotent",

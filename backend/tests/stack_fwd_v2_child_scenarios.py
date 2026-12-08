@@ -217,6 +217,11 @@ s0 = SF.score()
 check("scorer before maturity: nothing scored (exit file not held)", not any(b["origin"] == "2026-11-27" for b in bodies("outcomes.ndjson")), s0)
 (SF.EXCH / f"{ent}.zip").write_bytes(b"x")
 (SF.EXCH / f"{ext}.zip").write_bytes(b"x")
+s_bc = SF.score()
+check("RANGE_IV_v1 scorer amendment 1: nothing is scored until the exit session's corporate-action (Bc) file is held",
+      not any(b["origin"] == "2026-11-27" for b in bodies("outcomes.ndjson")), s_bc)
+(RV.RES / "nse-pr").mkdir(parents=True, exist_ok=True)
+(RV.RES / "nse-pr" / f"{ext}-bc.csv").write_text("SERIES,SYMBOL,SECURITY,RECORD_DT,BC_STRT_DT,BC_END_DT,EX_DT,ND_STRT_DT,ND_END_DT,PURPOSE\n")
 s1 = SF.score()
 outs = {b["symbol"]: b for b in bodies("outcomes.ndjson") if b["origin"] == "2026-11-27"}
 e, x = cm_frame(ent), cm_frame(ext)

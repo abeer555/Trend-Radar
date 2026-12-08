@@ -1,0 +1,108 @@
+{
+ "amendment": 1,
+ "authorisation": "owner, 'TRENDRADAR - SCIENTIFIC REHABILITATION AND FORECASTING REQUALIFICATION MASTER DIRECTIVE' (8 Dec 2026), section 2 item 1: 'A narrowly scoped, properly documented RANGE_IV_v1 scoring-integrity amendment to correct corporate-action date parsing.' (A first attempt on 2 Dec 2026 was refused by the permission system before this authorisation; nothing was written then.)",
+ "candidate_version": "RANGE_IV_v1",
+ "code": {
+  "amended_implementation": "range_iv_shadow.share_effect -> share_effect_a1, score_window, score_outcome",
+  "exdate.py_sha256": "b80f0b87a8c4fda9814a93a9058541bbecbe69928a26b3758c40f640e2efac47",
+  "range_iv_shadow.py_amended_sha256": "7d65e48f80bd93325fd4b1c9e8c375f1b6c755b5aa748d44208b703a6fe67f5d",
+  "range_iv_shadow.py_registered_sha256": "dc883779bb167abcca86b54d1399f57c908fd458e7ff23a34f106c854e6c1fa8",
+  "registered_implementation_kept_as": "range_iv_shadow.share_effect_v1 (verbatim; never used for scoring after this amendment)"
+ },
+ "defects_corrected": {
+  "D1_ex_date_layout": "EX_DT in ISO yyyy-mm-dd from the 13 Oct 2025 Bc file on (80,138 rows) and 46 numeric dd-mm-yyyy rows were silently skipped (only dd/mm/yyyy parsed): every split/bonus after 13 Oct 2025 would have been scored as a raw price fall",
+  "D2_split_and_bonus_text": "only 'FVSPLT FRM RS a TO RS b' and 'BONUS a:b' were read; 'FV SPLT FRM', 'FV SPLIT RS.a TO RS.b', '...TO b', 'FVSPLTFRMRS5TORS2', 'FV SPL 10 TO 2', 'FV SPL-RS10TORS5', 'FVS RS.5TORE.1', 'BON a:b', 'BONUS- a:b' were ignored (about 5,700 of 23,000 split/bonus rows)",
+  "D3_combined_purposes": "a purpose with both a bonus and a split applied only the split",
+  "D4_duplicates": "events were de-duplicated on the raw PURPOSE text, so one bonus listed as 'BONUS 1:1' and 'BONUS 1:1/DIV-RS 30' counted twice; now keyed by (ex-date, kind, ratio); two different ratios of one kind on one ex-date (source disagreement) or the same split/bonus at two ex-dates inside one window (a revised ex-date) -> unresolved",
+  "D5_unread_share_changes": "a share-change text no rule reads (e.g. 'FV SPLT FRM RS 10 TO', a bare '.../BONUS'), an undated share change with its record date in the window and no dated confirmation, a consolidation, a capital reduction, or an unreadable Bc file dated in the window -> unresolved (the registered code silently used multiplier 1)",
+  "D6_runtime": "the Bc files were re-read for every record (about an hour per weekly origin, beyond the emit chain's 45-minute step limit): parsed once per process; no value changes",
+  "D7_sessions": "the scorer used the entry/exit sessions PLANNED at issue; it now uses the sessions the target names (first regular session after the origin; 20th regular session) from the exchange holiday master at scoring time and waits (WAIT_CALENDAR) while the master does not cover the window; when they differ from the planned ones the registered definition wins and the outcome records both",
+  "timing_guard": "a window is scored only once the exit session's CM and Bc files are both held"
+ },
+ "effect_on_registered_dependencies": "STACK_FWD_v1 (c1a82fae...), STACK_FWD_v2 (2f26cada...) and REV_FWD_v1 (39da05a8...) define their target as 'the RANGE_IV_v1 scorer'; they therefore score through range_iv_shadow.score_outcome by reference (their registrations are not edited; none has an outcome). label_extension_20261202.py, fresh_origin_check_20261126.py and research_snapshot.py (non-registered) call share_effect and inherit the correction.",
+ "evidence": {
+  "hand_oracle_fixtures": {
+   "file": "backend/tests/test_range_iv_amendment.py",
+   "result": "every defined fixture agrees with a hand-computed table (all ex-date layouts, splits, bonuses, combined and multiple actions, entry/exit boundaries, events just outside the window, malformed and missing dates, duplicate and revised records, entitlements, consolidation, unreadable text, special dividend, non-equity bonus); every case the registered code handled correctly reproduces it exactly; the registered code's D1 and D4 failures are shown on the registered code itself; scoring is blocked without a verified amendment",
+   "sha256": "1f27d6e66555c7448524ec0f9396be7533b750d346a152f80f82929249dcab3a"
+  },
+  "independent_price_oracle": {
+   "amended": {
+    "AGREE": 911,
+    "AGREE_DATE_OFFSET": 14,
+    "DISAGREE": 25,
+    "NO_BAR": 199,
+    "NO_SESSION": 1,
+    "UNRESOLVED": 25,
+    "WEAK_EVIDENCE": 74
+   },
+   "events": 1249,
+   "iso_era_events": {
+    "amended": {
+     "AGREE": 101,
+     "NO_BAR": 20,
+     "NO_SESSION": 1,
+     "UNRESOLVED": 1,
+     "WEAK_EVIDENCE": 5
+    },
+    "n": 128,
+    "v1": {
+     "AGREE": 9,
+     "DISAGREE": 98,
+     "NO_BAR": 20,
+     "NO_SESSION": 1
+    }
+   },
+   "method": "the multiplier implied by the raw overnight gap close(t-1)/open(t) on the listed ex-date (the exchange PREVCLOSE is not re-based on ex-dates); independent date reader; no ratio parsed",
+   "registered": {
+    "AGREE": 574,
+    "DISAGREE": 405,
+    "NO_BAR": 199,
+    "NO_SESSION": 1,
+    "UNRESOLVED": 1,
+    "WEAK_EVIDENCE": 69
+   },
+   "remaining_disagreements": "25 of 1,249: 16 correct multipliers on a day with an overnight move > 15% (mostly ETF 10:1 splits on 2024-05-10); 9 listed ex-dates with no matching price gap within 5 sessions (revised, postponed or cancelled actions; ETF unit splits): a limit of the Bc file, about 0.7% of events",
+   "results_sha256": "870f6cda4320b32d2cf70dd328b2901a0efad3f126450003685f36fa5f6aabf6",
+   "sha256": "f64df9e713584b3e0ea955c53ebf9658d03ed5d75c2282a11fffbbcb5e75a15d",
+   "tool": "tools/personal/payoff_oracle.py"
+  }
+ },
+ "kind": "SCORING_INTEGRITY (implementation of the registered target; the estimand is unchanged)",
+ "parent_sha256": "9c5a1080bf1235a23600ae7cbfd62ca2c1b351d68b9f07b0612ccaad4b696f14",
+ "recorded_utc": "2026-12-07T20:31:25+00:00",
+ "residuals": [
+  "the frozen z quantiles (registration) were estimated with the registered parser: not re-estimated (that would change the forecasts)",
+  "a Bc ex-date that is wrong by more than the window (the 9 no-gap events above) can still misplace a multiplier",
+  "consolidations are read but kept unresolved (their terms are rarely complete in Bc)"
+ ],
+ "schema": "TR_PREREGISTRATION_AMENDMENT",
+ "sha256": "850c58c7b03af24419758fae60e51f24ccf9479034f479cf5da8ea5e47362a95",
+ "state_at_amendment": {
+  "issue_completeness": "both origins verified complete against the recomputed eligible population (215/215, 217/217; issue-receipts.ndjson, reconciled_after_the_fact)",
+  "outcomes_recorded": {
+   "RANGE_IV_v1": 0,
+   "REV_FWD_v1": 0,
+   "STACK_FWD_v1": 0,
+   "STACK_FWD_v2": 0
+  },
+  "range_iv_records": {
+   "2026-11-23": "215 PILOT_MIDWEEK (never counted), entry 2026-11-25, exit 2026-12-22",
+   "2026-12-04": "217 PROSPECTIVE, entry 2026-12-07, planned exit 2027-01-04 (weekday rule: 2027 holiday master not yet published)"
+  },
+  "sealed_outcomes_inspected": "none: no outcome file exists in any of the four journals; the independent oracle reads exchange prices only for corporate-action ex-dates on or before 2026-11-24, the session before the first RANGE_IV_v1 entry, so no price inside any issued window was read"
+ },
+ "target_unchanged": "log(exchange close at the 20th regular session after the origin x share multiplier / exchange open of the first regular session after it); share multiplier from the exchange corporate-actions (Bc) records; terminal or unresolved outcomes recorded as such and excluded from the loss",
+ "unchanged": [
+  "the forecasts and every issued record",
+  "issuance timestamps and grades",
+  "the counted-origin rule",
+  "the target and horizon",
+  "cash dividends excluded (price return)",
+  "entitlement actions (rights, demerger, arrangement, amalgamation, scheme) unresolved",
+  "the window rule entry < ex-date <= exit",
+  "Bc files dated after the exit session are not read",
+  "the frozen z quantiles",
+  "the evaluation, its timing and decision rule"
+ ]
+}

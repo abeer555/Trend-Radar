@@ -36,6 +36,8 @@ def fake(answers):
         calls.append((tool, cmd))
         seq = answers[(tool, cmd)]
         a = seq.pop(0) if len(seq) > 1 else seq[0]
+        if a == "PERMANENT":
+            return 1, "", "Traceback\nSystemExit: RANGE_IV_v1 scoring BLOCKED: amendment 1 (corporate-action scoring integrity) is not recorded"
         return (0, json.dumps(a), "") if a != "CRASH" else (1, "", "Traceback\nValueError: boom")
     return runner, calls
 
@@ -94,13 +96,43 @@ def test_rounds_are_bounded(iso, monkeypatch):
     assert out["outcome"] == "INCOMPLETE_ROUNDS_EXHAUSTED" and len(out["rounds"]) == W.MAX_ROUNDS
 
 
-def test_a_crash_is_an_error_and_stops_waiting(iso):
+def test_a_transient_crash_is_retried_in_the_next_bounded_round(iso):
+    """8 Dec 2026: an ERROR (crash, timeout, network) is retried within the bounded rounds instead of ending the chain; it no longer hides a later success."""
+    clock, _ = iso
+    ans = {k: list(v) for k, v in OK.items()}
+    ans[("stack_fwd_v2.py", "emit")] = ["CRASH", {"origin": "2026-12-04", "records_written": 240, "grade": "PROSPECTIVE"}]
+    runner, _ = fake(ans)
+    out = W.run(wait=True, runner=runner, now_fn=lambda: clock["t"], deadline=dt.datetime(2026, 12, 7, 8, 30, tzinfo=IST))
+    assert out["outcome"] == "COMPLETE" and len(out["rounds"]) == 2
+    assert out["rounds"][0]["steps"][-1]["class"] == "ERROR" and out["rounds"][0]["steps"][-1]["stderr_tail"][-1].startswith("ValueError")
+
+
+def test_a_transient_crash_without_wait_is_still_an_error(iso):
     clock, _ = iso
     ans = {k: list(v) for k, v in OK.items()}
     ans[("stack_fwd_v2.py", "emit")] = ["CRASH"]
     runner, _ = fake(ans)
+    out = W.run(wait=False, runner=runner, now_fn=lambda: clock["t"], deadline=dt.datetime(2026, 12, 7, 8, 30, tzinfo=IST))
+    assert out["outcome"] == "ERROR"
+
+
+def test_a_permanent_configuration_failure_stops_at_once(iso):
+    clock, _ = iso
+    ans = {k: list(v) for k, v in OK.items()}
+    ans[("range_iv_shadow.py", "score")] = ["PERMANENT"]
+    runner, calls = fake(ans)
     out = W.run(wait=True, runner=runner, now_fn=lambda: clock["t"], deadline=dt.datetime(2026, 12, 7, 8, 30, tzinfo=IST))
-    assert out["outcome"] == "ERROR" and out["rounds"][0]["steps"][-1]["stderr_tail"][-1].startswith("ValueError")
+    assert out["outcome"] == "ERROR" and len(out["rounds"]) == 1
+
+
+def test_a_locked_step_is_retried(iso):
+    clock, _ = iso
+    ans = {k: list(v) for k, v in OK.items()}
+    ans[("stack_fwd.py", "emit")] = [{"records_written": 0, "reason": "LOCKED: another stack_fwd emit or score is running"},
+                                     {"origin": "2026-12-04", "records_written": 240, "grade": "PROSPECTIVE"}]
+    runner, _ = fake(ans)
+    out = W.run(wait=True, runner=runner, now_fn=lambda: clock["t"], deadline=dt.datetime(2026, 12, 7, 8, 30, tzinfo=IST))
+    assert out["outcome"] == "COMPLETE" and len(out["rounds"]) == 2
 
 
 def test_refused_while_the_scheduled_refresh_holds_its_lock_and_while_another_chain_runs(iso):
@@ -137,3 +169,26 @@ def test_the_exit_code_is_nonzero_unless_complete(iso, monkeypatch, capsys):
     assert W.main() == 1
     monkeypatch.setattr(W, "run", lambda wait=False: {"outcome": "COMPLETE"})
     assert W.main() == 0
+
+
+
+def test_a_permanent_scoring_error_does_not_stop_retries_of_issuance(iso):
+    """ops review 8 Dec 2026: a blocked scorer must never forfeit a counted issue of another study."""
+    clock, _ = iso
+    ans = {k: list(v) for k, v in OK.items()}
+    ans[("range_iv_shadow.py", "score")] = ["PERMANENT"]
+    ans[("stack_fwd.py", "emit")] = [{"records_written": 0, "reason": "STALE_INPUTS: exchange file not yet published"},
+                                     {"origin": "2026-12-04", "records_written": 240, "grade": "PROSPECTIVE"}]
+    runner, _ = fake(ans)
+    out = W.run(wait=True, runner=runner, now_fn=lambda: clock["t"], deadline=dt.datetime(2026, 12, 7, 8, 30, tzinfo=IST))
+    assert len(out["rounds"]) == 2 and out["rounds"][1]["steps"][2]["class"] == "WROTE" and out["outcome"] == "ERROR"
+    assert out["permanent_errors"] == ["range_iv_shadow.py score"]
+
+
+def test_source_lines_in_a_traceback_never_read_as_permanent():
+    step = {"class": "ERROR", "stderr_tail": ["  File x, line 3, in score", "    am = amendment()", "ConnectionResetError: [Errno 54]"]}
+    assert not W.permanent_error(step) and W.retryable(step)
+
+
+def test_a_range_issue_that_did_not_complete_is_refused_not_wrote():
+    assert W.classify(0, {"origin": "2026-12-04", "records_written": 3, "receipt": "MISMATCH"}, "emit") == "REFUSED"

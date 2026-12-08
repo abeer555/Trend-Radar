@@ -32,7 +32,7 @@ from app.forecast import tradingcal as TC          # noqa: E402
 
 IST = ZoneInfo("Asia/Kolkata")
 MARGIN = dt.timedelta(minutes=45)                  # the record must be written at least this long before the next open
-RUN_BUDGET = dt.timedelta(minutes=120)             # the refresh takes about 70-90 minutes (scan, history re-fetch, delivery files, announcements, up to 200 integrated-filing lists, journal); a run that could not finish in time is not started
+RUN_BUDGET = dt.timedelta(minutes=150)             # the refresh took 118 min on Fri 4 Dec 2026 (scan 65, earnings 29, history 17, journal 6); 150 leaves slack (latest start Mon 06:00); a run that could not finish in time is not started
 FIRST_ORIGIN = dt.date(2026, 11, 20)               # the first strictly prospective origin of the confirmation stream (preregistration-confirm-dist-v1.json)
 HOME = trhome.root()                    # fail-closed single root (trhome.py)
 RESEARCH = HOME / "private-data/research"
@@ -331,7 +331,7 @@ def _attempt_loop(entry: dict, d: dict, origin: str, deadline_ist: dt.datetime, 
             append_log({"kind": "ATTEMPT_STARTED", "origin": origin, "attempt": attempt, "started_ist": started.isoformat(timespec="minutes"), "pid": os.getpid()})
             if was_running:
                 subprocess.run([str(LAUNCHER), "stop"], capture_output=True)
-            timeout = min(max(600.0, (deadline_ist - started).total_seconds() + 600.0), (RUN_BUDGET + dt.timedelta(minutes=30)).total_seconds())   # one hung attempt cannot use the whole window
+            timeout = min(max(600.0, (deadline_ist - started).total_seconds() + 600.0), (RUN_BUDGET + dt.timedelta(minutes=30)).total_seconds())   # 180 min per attempt (118 min observed)   # one hung attempt cannot use the whole window
             timed_out = False
             try:
                 r = _refresh([str(LAUNCHER), "refresh", "--yes-contact-yahoo"], {**os.environ, "TR_ISSUE_DEADLINE_UTC": deadline_utc.isoformat(timespec="seconds")}, timeout)
@@ -380,9 +380,32 @@ def main() -> int:
     now = dt.datetime.fromisoformat(a.now) if a.now else dt.datetime.now(IST)
     import signal
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))              # launchctl bootout / kill: run the finally blocks (app restart, lock release) before exiting
+    if not (a.dry_run or a.now):
+        reaped = reconcile_orphans()
+        if reaped:
+            append_log({"kind": "ORPHANS_RECONCILED", "at_ist": dt.datetime.now(IST).isoformat(timespec="minutes"), "groups": reaped})
     out = run(now, dry_run=a.dry_run or bool(a.now))
     print(json.dumps(out, indent=1))
-    return 0
+    return exit_code(out)
+
+
+def reconcile_orphans() -> list[dict]:
+    """startup reconciliation after a possible SIGKILL of an earlier job (launchd ExitTimeOut, power loss): registered process groups whose owner is gone
+    are killed only when their leader is verifiably the same process (procgroup.reap_orphans). Registers this job's own groups from now on."""
+    import procgroup
+    procgroup.REGISTRY = RESEARCH / ".procgroups"
+    return [r for r in procgroup.reap_orphans() if r["action"] != "KEPT_OWNER_ALIVE"]
+
+
+def exit_code(out: dict) -> int:
+    """1 when work is still owed: a RUN that did not record DIST, or an emit study still PENDING / PARTIAL (window open) after the emit stage; a closed
+    window (MISSED, PARTIAL_MISSED) is accounted in the log and exits 0 on every later wake (one policy, ops review 8 Dec 2026)."""
+    if out.get("decision") == "RUN" and out.get("outcome") not in ("RECORDED", "RECORDED_ELSEWHERE"):
+        return 1
+    w = out.get("weekly") or {}
+    if any(v in ("PENDING", "PARTIAL") for v in (w.get("after") or {}).values()):
+        return 1                                                                # work still owed while its window is open
+    return 0                                                                    # a closed window (MISSED / PARTIAL_MISSED) owes nothing more: it is logged, not re-failed
 
 
 if __name__ == "__main__":

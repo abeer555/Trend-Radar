@@ -124,6 +124,22 @@ def build(origins: list[str], c) -> Path:
     L.load_issued = lambda: {**frozen, **live}
     A.stage_features()
     meta = pd.read_csv(work / "rows.csv.gz")
+    # live origins: A1's issuance table has no as-of breadth after 2026-10-19, so stage_features leaves it NaN and the design turns it into 0 (outside
+    # 0.04-0.96 in training; independent methodology review, 8 Dec 2026). Set it with the benchmark's own definition (liquid250 peer_breadth over the
+    # as-of roster's 63-session momentum) for every live origin.
+    d_ = np.load(work / "features.npz", allow_pickle=True)
+    X_, names_ = d_["X"].copy(), list(d_["names"])
+    jb = names_.index("asof_breadth")
+    mom_id = np.full((len(c["info"]), len(dates)), np.nan)
+    okr = c["row_of"] >= 0
+    mom_id[okr] = c["bf"]["X"]["mom63"][c["row_of"][okr]]
+    for o in origins:
+        if o in frozen:
+            continue
+        i = dates.index(o)
+        br = PR.peer_breadth(mom_id, PR.roster_at(c["V"], i, liquid_top=L.TOP, min_observed=L.MIN_OBS))
+        X_[(meta["origin"] == o).to_numpy(), jb] = np.nan if br is None else br
+    np.savez_compressed(work / "features.npz", X=X_, names=np.array(names_))
     if not same:
         lab = pd.read_csv(R / "benchmark-verify-20261125" / "labels-v2.csv.gz")
         SF.rekey_labels(meta, idmap, lab).to_csv(work / "rows.csv.gz", index=False)

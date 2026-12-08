@@ -184,16 +184,15 @@ def score() -> dict:
         held = {f.stem for f in EXCH.glob("2*.zip")}
         led = Ledger(op)
         n = 0
+        held_bc = {f.name[:10] for f in (RV.RES / 'nse-pr').glob('*-bc.csv')}
+        c_score = RV.cal()
         for r in recs:
-            if (r["origin"], r["symbol"]) in done or r["exit_session"] not in held or r["entry_session"] not in held:
+            if (r["origin"], r["symbol"]) in done:
                 continue
-            e, x = RV.cm_frame(r["entry_session"]), RV.cm_frame(r["exit_session"])
-            if r["symbol"] not in e.index or r["symbol"] not in x.index:
-                led.append({"kind": "OUTCOME", "origin": r["origin"], "symbol": r["symbol"], "state": "UNRESOLVED_NO_BAR", "y": None})
-            else:
-                mult, unres = RV.share_effect(r["symbol"], r["entry_session"], r["exit_session"])
-                y = math.log(float(x.loc[r["symbol"], "close"]) * mult / float(e.loc[r["symbol"], "open"]))
-                led.append({"kind": "OUTCOME", "origin": r["origin"], "symbol": r["symbol"], "state": "UNRESOLVED_ENTITLEMENT" if unres else "SCORED", "y": None if unres else y})
+            o = RV.score_outcome(r, held, held_bc, c_score)        # the RANGE_IV_v1 scorer (amendment 1), named by this study's registered target
+            if o is None:
+                continue                                              # not scoreable yet (exchange calendar, exit CM or Bc file)
+            led.append({**o, "scorer": "RANGE_IV_v1+amendments-1-3"})
             n += 1
         return {"scored": n}
 

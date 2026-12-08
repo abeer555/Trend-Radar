@@ -39,6 +39,13 @@ function ResearchSnapshotBlock({ rs }: { rs?: ResearchSnapshot }) {
       {rs.point_h20_pct != null && <p className="mt-1 text-xs text-muted">Typical 20-session return (all stocks): {signedPct(rs.point_h20_pct)}; {rs.point_note}.</p>}
       {rs.p_positive_unconditional != null && <p className="text-xs text-muted">Share of past windows with a gain (all stocks): {(100 * rs.p_positive_unconditional).toFixed(0)}%; {rs.p_note}.</p>}
       {rs.range_pct && <p className="text-xs text-muted">Range: {signedPct(rs.range_pct.q05)} to {signedPct(rs.range_pct.q95)} ({rs.range_pct.basis}); {rs.range_note}.</p>}
+      {rs.corrected_candidate && rs.corrected_candidate.c_pct != null && (
+        <div className="mt-2" data-testid="research-corrected-candidate">
+          <p>Corrected research rank: <span className="tabular-nums">{rs.corrected_candidate.c_pct.toFixed(0)}</span> of 100</p>
+          <p className="text-xs text-muted">{rs.corrected_candidate.label}</p>
+          <p className="text-xs text-muted">Inputs present: {Object.entries(rs.corrected_candidate.support).map(([f, ok]) => `${f.toLowerCase()} ${ok ? "yes" : "no"}`).join(" · ")}</p>
+        </div>
+      )}
       {notQualified && <p className="mt-1 text-xs text-muted" data-testid="research-snapshot-provisional">Built on a price-history generation that did not pass its completeness checks: treat as provisional.</p>}
       {rs.stale && <p className="mt-1 text-xs text-muted" data-testid="research-snapshot-stale">This snapshot is {rs.age_days != null ? `${Math.round(rs.age_days)} days` : "too"} old: newer market information is not reflected.</p>}
     </div>

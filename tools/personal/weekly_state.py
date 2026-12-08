@@ -63,7 +63,19 @@ def study_state(study: str, origin: str, research: Path, margin_deadline: dt.dat
     if study == "RANGE_IV_v1":
         recs = [b for b in _bodies(research / "range-iv-shadow" / "predictions.ndjson") if b.get("kind") == "FORECAST" and b.get("origin") == origin]
         grades = sorted({b.get("grade") for b in recs})
-        return {"records": len(recs), "grades": grades, "state": "PROSPECTIVE" if grades == ["PROSPECTIVE"] else ("WRITTEN_NOT_PROSPECTIVE" if recs else None)}
+        rc = None
+        for line in (research / "range-iv-shadow" / "issue-receipts.ndjson").read_text().splitlines() if (research / "range-iv-shadow" / "issue-receipts.ndjson").exists() else []:
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            if r.get("origin") == origin and r.get("status") == "COMPLETE" and r.get("records_total") == len(recs):
+                rc = r
+        if recs and rc is None:
+            st = "PARTIAL"                         # records without a matching COMPLETE receipt (8 Dec 2026): an interrupted issue is never read as complete
+        else:
+            st = "PROSPECTIVE" if grades == ["PROSPECTIVE"] else ("WRITTEN_NOT_PROSPECTIVE" if recs else None)
+        return {"records": len(recs), "grades": grades, "receipt": None if rc is None else ("RECONCILED" if rc.get("reconciled_after_the_fact") else "AT_ISSUE"), "state": st}
     d = {"STACK_FWD_v1": "stack-fwd", "REV_FWD_v1": "rev-fwd", "STACK_FWD_v2": "stack-fwd-v2"}[study]
     bodies = [b for b in _bodies(research / d / "predictions.ndjson") if b.get("origin") == origin]
     comp = [b for b in bodies if b.get("kind") == "ISSUE_COMPLETE"]

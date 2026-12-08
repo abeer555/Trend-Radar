@@ -41,9 +41,12 @@ def ledger(path: Path, bodies: list[dict]) -> None:
             fh.write(json.dumps({"body": b}) + "\n")
 
 
-def write_emits(root: Path, grade: str = "PROSPECTIVE", origin: str = O, which=("range", "stack", "rev", "v2")) -> None:
+def write_emits(root: Path, grade: str = "PROSPECTIVE", origin: str = O, which=("range", "stack", "rev", "v2"), range_receipt: bool = True) -> None:
     if "range" in which:
         ledger(root / "range-iv-shadow/predictions.ndjson", [{"kind": "FORECAST", "origin": origin, "grade": grade, "symbol": "X"}])
+        if range_receipt:
+            with open(root / "range-iv-shadow/issue-receipts.ndjson", "a") as fh:
+                fh.write(json.dumps({"kind": "ISSUE_RECEIPT", "status": "COMPLETE", "origin": origin, "expected": 1, "records_total": 1}) + "\n")
     for d, k in (("stack-fwd", "stack"), ("rev-fwd", "rev"), ("stack-fwd-v2", "v2")):
         if k in which:
             ledger(root / d / "predictions.ndjson", [{"kind": "FORECAST", "origin": origin, "grade": grade, "a": 1}, {"kind": "ISSUE_COMPLETE", "origin": origin, "grade": grade, "records": 1}])
@@ -343,7 +346,7 @@ def test_an_emit_chain_waiting_when_a_refresh_starts_stops_instead_of_running_du
 
 def test_a_monday_morning_wake_after_dist_missed_still_runs_the_emits(ops):
     plan, clock, tmp = ops
-    clock["now"] = at(2026, 12, 7, 7, 0)                                                   # DIST's latest start (06:30) has passed; emits' window open to 08:35
+    clock["now"] = at(2026, 12, 7, 7, 0)                                                   # DIST's latest start (06:00 since 8 Dec 2026) has passed; emits' window open to 08:35
     out = SR.run(clock["now"], cal=CAL)
     assert out["decision"] == "MISSED" and out["weekly"]["emit_stage"] == "RAN" and len(plan["emits"]) == 1
 
@@ -371,3 +374,153 @@ def test_an_instrument_without_an_indian_equity_isin_is_never_ranked():
     X = np.ones((4, 7))
     cls, _ = RSS.support(fam, names, X, ["INE001A01036", "INF204KB17I5", None, "XYZ"])
     assert cls == ["FULL", "NOT_APPLICABLE", "UNVERIFIED_INSTRUMENT", "UNVERIFIED_INSTRUMENT"]
+
+
+# ---- RANGE_IV_v1 completion receipt (8 Dec 2026) ----------------------------------------------------------------------------------------------------------------
+
+def test_range_records_without_a_complete_receipt_read_partial_never_complete(tmp_path):
+    write_dist(tmp_path)
+    write_emits(tmp_path, range_receipt=False)
+    st = WS.state(dt.date(2026, 12, 4), now=at(2026, 12, 4, 20, 0), research=tmp_path, cal=CAL)
+    assert st["studies"]["RANGE_IV_v1"]["state"] == "PARTIAL" and "RANGE_IV_v1" in st["emits_pending"] and not st["all_prospective"]
+    st = WS.state(dt.date(2026, 12, 4), now=at(2026, 12, 7, 9, 30), research=tmp_path, cal=CAL)
+    assert st["studies"]["RANGE_IV_v1"]["state"] == "PARTIAL_MISSED"
+
+
+def test_a_receipt_whose_count_differs_from_the_journal_is_not_accepted(tmp_path):
+    write_dist(tmp_path)
+    write_emits(tmp_path, range_receipt=False)
+    with open(tmp_path / "range-iv-shadow/issue-receipts.ndjson", "a") as fh:
+        fh.write(json.dumps({"kind": "ISSUE_RECEIPT", "status": "COMPLETE", "origin": O, "expected": 2, "records_total": 2}) + "\n")
+    st = WS.state(dt.date(2026, 12, 4), now=at(2026, 12, 4, 20, 0), research=tmp_path, cal=CAL)
+    assert st["studies"]["RANGE_IV_v1"]["state"] == "PARTIAL"
+
+
+# ---- startup reconciliation after a SIGKILL of the outer job (8 Dec 2026) ----------------------------------------------------------------------------------------
+
+def _dead_pid() -> int:
+    import subprocess
+    p = subprocess.Popen(["true"])
+    p.wait()
+    return p.pid
+
+
+def _alive(pid: int) -> bool:
+    import os
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+
+
+def _orphan(tmp_path, cmd, owner_pid=None, leader_start=None):
+    import subprocess
+    import procgroup as PG
+    p = subprocess.Popen(cmd, start_new_session=True)
+    (tmp_path / "reg").mkdir(exist_ok=True)
+    rec = {"pgid": p.pid, "leader_start": leader_start if leader_start is not None else PG._start_time(p.pid), "leader_argv0": " ".join(cmd),
+           "owner_pid": owner_pid or _dead_pid(), "owner_start": "Thu Jan  1 00:00:00 2026"}
+    (tmp_path / "reg" / f"{p.pid}.json").write_text(json.dumps(rec))
+    return p
+
+
+def test_an_orphan_group_whose_owner_died_is_killed_only_after_its_identity_is_verified(tmp_path):
+    import procgroup as PG
+    p = _orphan(tmp_path, ["sleep", "60"])
+    out = PG.reap_orphans(tmp_path / "reg")
+    p.wait(timeout=15)
+    assert out == [{"pgid": p.pid, "action": "KILLED_ORPHAN_GROUP"}] and not list((tmp_path / "reg").glob("*.json"))
+
+
+def test_a_reused_pid_is_never_killed(tmp_path):
+    import procgroup as PG
+    p = _orphan(tmp_path, ["sleep", "60"], leader_start="Mon Jan  5 00:00:00 2026")       # the recorded start time is not this process's
+    out = PG.reap_orphans(tmp_path / "reg")
+    assert out[0]["action"] == "REMOVED_PID_REUSED" and _alive(p.pid)
+    p.kill()
+    p.wait()
+
+
+def test_a_group_whose_owner_is_alive_is_kept(tmp_path):
+    import os
+    import procgroup as PG
+    p = _orphan(tmp_path, ["sleep", "60"])
+    rec = json.loads((tmp_path / "reg" / f"{p.pid}.json").read_text())
+    rec.update(owner_pid=os.getpid(), owner_start=PG._start_time(os.getpid()))
+    (tmp_path / "reg" / f"{p.pid}.json").write_text(json.dumps(rec))
+    out = PG.reap_orphans(tmp_path / "reg")
+    assert out[0]["action"] == "KEPT_OWNER_ALIVE" and _alive(p.pid)
+    p.kill()
+    p.wait()
+
+
+def test_surviving_members_of_a_departed_leader_are_killed_only_if_they_belong_to_this_repository(tmp_path):
+    import subprocess
+    import sys
+    import time
+    import procgroup as PG
+    marker = PG.REPO_MARK
+    # leader starts a child that keeps running (same group), then exits
+    script = f"import subprocess,sys; subprocess.Popen([sys.executable,'-c','import time; time.sleep(60)','{marker}']); subprocess.Popen(['sleep','61'])"
+    p = _orphan(tmp_path, [sys.executable, "-c", script])
+    p.wait(timeout=15)
+    time.sleep(0.5)
+    members = PG._members(p.pid)
+    assert len(members) == 2
+    out = PG.reap_orphans(tmp_path / "reg")
+    time.sleep(0.5)
+    left = PG._members(p.pid)
+    assert out[0]["action"] == "KILLED_SURVIVING_MEMBERS" and len(left) == 1 and "sleep 61" in left[0][1]          # the foreign 'sleep' is left alone
+    subprocess.run(["kill", str(left[0][0])])
+
+
+def test_the_scheduled_job_exit_code_reflects_an_incomplete_week():
+    import scheduled_refresh as SR
+    assert SR.exit_code({"decision": "RUN", "outcome": "RECORDED", "weekly": {"after": {s: "PROSPECTIVE" for s in WS.STUDIES}}}) == 0
+    assert SR.exit_code({"decision": "RUN", "outcome": "FAILED"}) == 1
+    assert SR.exit_code({"decision": "SKIP", "weekly": {"after": {"RANGE_IV_v1": "PARTIAL"}}}) == 1
+    assert SR.exit_code({"decision": "SKIP", "weekly": {"after": {"STACK_FWD_v1": "PENDING"}}}) == 1
+    assert SR.exit_code({"decision": "SKIP", "weekly": {"after": {"STACK_FWD_v1": "MISSED"}}}) == 0           # a closed window is not 'incomplete work'
+    assert SR.exit_code({"decision": "NOT_IN_WINDOW"}) == 0
+    assert SR.exit_code({"decision": "SKIP", "weekly": {"after": {"RANGE_IV_v1": "PARTIAL_MISSED"}}}) == 0    # one policy: closed windows owe nothing more
+
+
+
+def test_a_leader_that_execs_is_still_recognised_by_pid_and_start_time(tmp_path):
+    """ops review 8 Dec 2026: ./trendradar (sh) and the venv python re-exec, so the command changes but (pid, start time) does not."""
+    import procgroup as PG
+    p = _orphan(tmp_path, ["/bin/sh", "-c", "exec sleep 60"])
+    import time
+    time.sleep(0.5)
+    out = PG.reap_orphans(tmp_path / "reg")
+    p.wait(timeout=15)
+    assert out[0]["action"] == "KILLED_ORPHAN_GROUP"
+
+
+def test_when_ps_cannot_tell_the_group_is_kept(tmp_path, monkeypatch):
+    import procgroup as PG
+    p = _orphan(tmp_path, ["sleep", "60"])
+    monkeypatch.setattr(PG, "_start_time", lambda pid: None)           # ps failed for a process that exists
+    out = PG.reap_orphans(tmp_path / "reg")
+    assert out[0]["action"] == "KEPT_UNKNOWN" and _alive(p.pid) and list((tmp_path / "reg").glob("*.json"))
+    p.kill()
+    p.wait()
+
+
+def test_an_old_record_never_kills_members_of_a_recycled_group(tmp_path):
+    import sys
+    import time
+    import procgroup as PG
+    marker = PG.REPO_MARK
+    script = f"import subprocess,sys; subprocess.Popen([sys.executable,'-c','import time; time.sleep(60)','{marker}'])"
+    p = _orphan(tmp_path, [sys.executable, "-c", script])
+    p.wait(timeout=15)
+    time.sleep(0.5)
+    out = PG.reap_orphans(tmp_path / "reg", now=time.time() + PG.MAX_RECORD_AGE_S + 60)
+    left = PG._members(p.pid)
+    assert out[0]["action"] == "REMOVED_LEADER_GONE" and len(left) == 1
+    import subprocess
+    subprocess.run(["kill", str(left[0][0])])

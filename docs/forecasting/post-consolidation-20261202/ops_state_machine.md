@@ -8,7 +8,7 @@
 
 | Component | Decided by | States | Window (unchanged contracts) |
 |---|---|---|---|
-| Refresh | `scheduled_refresh.decide` and the attempt loop | RUN, SKIP, MISSED; each attempt RECORDED, FAILED, NOT_RECORDED or TIMEOUT; terminal RETRIES_EXHAUSTED, DEADLINE, NOT_RETRYABLE or RECORDED_ELSEWHERE | Start from O 16:00 until open(O) − 45 min − 120 min (Mon 06:30) |
+| Refresh | `scheduled_refresh.decide` and the attempt loop | RUN, SKIP, MISSED; each attempt RECORDED, FAILED, NOT_RECORDED or TIMEOUT; terminal RETRIES_EXHAUSTED, DEADLINE, NOT_RETRYABLE or RECORDED_ELSEWHERE | Start from O 16:00 until open(O) − 45 min − 150 min (Mon 06:00; 120 min and 06:30 before 8 Dec 2026) |
 | Prices / history inputs | `refresh_scan` + `scan_recovery`, `history_generation` | COMPLETE, PARTIAL, PROVIDER_NOT_FINAL, PROVIDER_DEGRADED or PROVIDER_RATE_LIMITED; generation PUBLISHED or KEPT_PREVIOUS | Inside a refresh attempt |
 | DIST_RISK_v1 | `shadow/distribution-forecasts.ndjson` | PROSPECTIVE, WRITTEN_NOT_PROSPECTIVE, PENDING, MISSED | Written before open − 45 min (08:30) |
 | RANGE_IV_v1 | `range-iv-shadow/predictions.ndjson` | PROSPECTIVE, WRITTEN_NOT_PROSPECTIVE, PENDING, MISSED | Before the next open (09:15) |
@@ -27,7 +27,7 @@
    - If DIST is already recorded, the run is SKIP + `emit_stage`, which runs only the pending emits.
    - If DIST is not recorded and attempts remain, it resumes the bounded loop.
    - If the lock is held (a Friday job still waiting to retry), it is SKIP.
-   - If DIST's own window has closed (MISSED, e.g. a 06:30–08:35 Monday wake), the emit stage still runs for the studies whose windows are open.
+   - If DIST's own window has closed (MISSED, e.g. a 06:00–08:35 Monday wake), the emit stage still runs for the studies whose windows are open.
    - The refresh's journal step always passes the DIST deadline (open − 45 min) when none is set, so a manual refresh gets it too; a malformed deadline refuses to issue.
 3. **Missed origins:** the first run after an origin's window has closed writes `ORIGIN_MISSED` (DIST); emit studies read as MISSED in `WEEKLY_STATE`.
 4. **Duplicates:** these are impossible at three levels:

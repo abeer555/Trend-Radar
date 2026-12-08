@@ -1,0 +1,91 @@
+{
+ "amendment": 3,
+ "authorisation": "owner, 'TRENDRADAR - SCIENTIFIC REHABILITATION AND FORECASTING REQUALIFICATION MASTER DIRECTIVE' (8 Dec 2026), section 2 item 1 (scoring-integrity amendment for corporate-action dates); the same scope as amendment 1, completing it",
+ "candidate_version": "RANGE_IV_v1",
+ "changes": {
+  "F1_fail_closed_words": "share-change words inside benign-looking text fail closed: SUB DIV / DIVISION / DIVEST / RESTRUCT / INTEGRAT / 'SHARES OF' / 'OF (EQUITY) SHARES' -> unresolved",
+  "F2_unquoted_commas": "Bc files are read by one reader that folds fields beyond the header back into PURPOSE (pandas silently shifted columns on a row with one extra field); the 4 historical files with unquoted commas (2019-10-11/14/15, 2024-08-21) are now read in full instead of marking 9 weekly windows unresolved; a short row still makes the file unreadable",
+  "P1_provenance": "the scorer is delimited in range_iv_shadow.py by SCORER SECTION BEGIN / END markers; scorer_sha256() hashes that section; amendment() verifies registration -> 1 -> 2 -> 3 AND that the scorer section equals scorer_section_sha256 below, else scoring is BLOCKED; every outcome records scorer_section_sha256 (emit() edits never change it)"
+ },
+ "evidence": {
+  "bc_files_unreadable": 0,
+  "hand_oracle_fixtures": {
+   "file": "backend/tests/test_range_iv_amendment.py",
+   "sha256": "5040a53b883d0e9b74c37b92de50ebe7e1c629d067423bda9c1e4de204f92103"
+  },
+  "independent_price_oracle": {
+   "amended": {
+    "AGREE": 928,
+    "AGREE_DATE_OFFSET": 2,
+    "DISAGREE": 21,
+    "NO_BAR": 199,
+    "NO_SESSION": 1,
+    "UNRESOLVED": 25,
+    "WEAK_EVIDENCE": 73
+   },
+   "iso_era_events": {
+    "amended": {
+     "AGREE": 101,
+     "NO_BAR": 20,
+     "NO_SESSION": 1,
+     "UNRESOLVED": 1,
+     "WEAK_EVIDENCE": 5
+    },
+    "n": 128,
+    "v1": {
+     "AGREE": 9,
+     "DISAGREE": 98,
+     "NO_BAR": 20,
+     "NO_SESSION": 1
+    }
+   },
+   "price_first_scan": {
+    "equity_ex_events_with_bars": 29488,
+    "large_gap_resolved_to_one": 14
+   },
+   "registered": {
+    "AGREE": 574,
+    "DISAGREE": 405,
+    "NO_BAR": 199,
+    "NO_SESSION": 1,
+    "UNRESOLVED": 1,
+    "WEAK_EVIDENCE": 69
+   },
+   "results_sha256": "e780452a92ff6a185a6d9245b6bfe54976e3efdfca46b270c9f4f50afde27f12"
+  }
+ },
+ "kind": "SCORING_INTEGRITY and PROVENANCE (implementation of the registered target; the estimand is unchanged)",
+ "parent_sha256": "a9eeaa67daafb0d11d115359865dd08306e3427f66bc03b070ac5cceb388ac4c",
+ "reason": "independent payoff delta review of amendment 2 (8 Dec 2026): PASS_WITH_RESIDUALS with one MANDATORY provenance finding (amendment 2 recorded a whole-file hash that emit() edits then changed) and advisories on allow-list word boundaries and on files with unquoted commas",
+ "recorded_utc": "2026-12-07T23:52:39+00:00",
+ "residuals": [
+  "the frozen z quantiles (registration) were estimated with the registered parser: not re-estimated (that would change the forecasts)",
+  "a Bc ex-date that is wrong by more than the window (the 9 no-gap events above) can still misplace a multiplier",
+  "consolidations are read but kept unresolved (their terms are rarely complete in Bc)",
+  "a genuine second split/bonus of the same kind within 40 days of a first one would be read as a revision of it (none observed)",
+  "the allow-list is substring-based on normalised shapes; the delta review found no real benign-classified text that hides a share change (2019-26: 2 benign-classified events wrongly unresolved, about 0.007% of symbol-windows)"
+ ],
+ "schema": "TR_PREREGISTRATION_AMENDMENT",
+ "scorer_section_sha256": "5d0095f1d88cb162953fc280a22c943dad3be1a503d97278917db038be0152de",
+ "sha256": "38e331340e9334b39a78e5e9672cea920a08649d2d1458884eb2a86463b88d3d",
+ "state_at_amendment": {
+  "outcomes_recorded": {
+   "RANGE_IV_v1": 0,
+   "REV_FWD_v1": 0,
+   "STACK_FWD_v1": 0,
+   "STACK_FWD_v2": 0
+  }
+ },
+ "unchanged": [
+  "the forecasts and every issued record",
+  "issuance timestamps and grades",
+  "the counted-origin rule",
+  "the target and horizon",
+  "cash dividends excluded (price return)",
+  "entitlement actions (rights, demerger, arrangement, amalgamation, scheme) unresolved",
+  "the window rule entry < ex-date <= exit",
+  "Bc files dated after the exit session are not read",
+  "the frozen z quantiles",
+  "the evaluation, its timing and decision rule"
+ ]
+}

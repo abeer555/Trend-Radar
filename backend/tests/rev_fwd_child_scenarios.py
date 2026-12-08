@@ -59,6 +59,9 @@ c0 = RF.score()
 check("nothing scored before the exit file is held", not any(x["origin"] == "2026-11-27" for x in bodies("outcomes.ndjson")), c0)
 pr = [x for x in bodies() if x.get("origin") == "2026-11-27" and x.get("kind") == "FORECAST"][0]
 (RF.EXCH / f"{pr['entry_session']}.zip").write_bytes(b"x"); (RF.EXCH / f"{pr['exit_session']}.zip").write_bytes(b"x")
+RF.score()
+check("nothing scored before the exit's Bc file is held (RANGE_IV_v1 scorer amendment 1)", not any(x["origin"] == "2026-11-27" for x in bodies("outcomes.ndjson")))
+(RV.RES / "nse-pr").mkdir(parents=True, exist_ok=True); (RV.RES / "nse-pr" / f"{pr['exit_session']}-bc.csv").write_text("SYMBOL,EX_DT,PURPOSE\n")
 RF.score(); outs = [x for x in bodies("outcomes.ndjson") if x["origin"] == "2026-11-27"]
 check("matured scoring covers SCORED names only (UNSCORED never scored)", len(outs) == 5 and all(x["symbol"] != "S5" for x in outs))
 check("status counts only", set(RF.status()) == {"complete_issues", "counted_origins", "needed", "outcomes_recorded", "evaluation"})

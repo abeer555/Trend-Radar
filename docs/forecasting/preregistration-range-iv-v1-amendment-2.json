@@ -1,0 +1,103 @@
+{
+ "amendment": 2,
+ "authorisation": "owner, 'TRENDRADAR - SCIENTIFIC REHABILITATION AND FORECASTING REQUALIFICATION MASTER DIRECTIVE' (8 Dec 2026), section 2 item 1 (scoring-integrity amendment for corporate-action dates); the same scope as amendment 1, completing it",
+ "candidate_version": "RANGE_IV_v1",
+ "code": {
+  "chain_check": "range_iv_shadow.amendment() verifies registration -> amendment 1 -> amendment 2 before any outcome is scored",
+  "note": "between the two amendments the file also changed in emit() only (operational: issue receipts, resume refusal on changed inputs, receipt status), after the independent operations review; the scorer path is amendment 2's",
+  "range_iv_shadow.py_amendment_2_sha256": "9ae497c2aa133a7e310c1a06fc327121ca08ef1954fabb5c9aa17247c06a936a",
+  "range_iv_shadow.py_at_amendment_1": "7d65e48f80bd93325fd4b1c9e8c375f1b6c755b5aa748d44208b703a6fe67f5d"
+ },
+ "defects_corrected": {
+  "E1_revised_ex_dates": "amendment 1 applied every listing of an event; the Bc files revise ex-dates (postponements, corrections): now, per event (listings of one kind within 40 days), the ex-date and ratio are those of the LATEST Bc file dated <= the exit session; different ratios inside one event -> unresolved. Cases: HAL 2023 (stale ex inside the window, true ex = entry), AJMERA 2026, USASEEDS (postponed beyond the window)",
+  "E2_fail_closed": "amendment 1 failed open: share-count or entitlement texts it did not recognise (RGHTS/RGTS/RHTS/RIGTS rights, 'SUB DIV', 'STK SPT', 'CNSLDATN', 'DE-MERGER', partly-paid calls, delisting exit prices, warrants, capital reductions, conversions) scored as multiplier 1; now a purpose component is ignored only if it is a read share change, a non-equity bonus or a known benign class (dividends, interest, meetings, book closures, buybacks, distributions, redemptions); anything else with an ex-date in the window -> unresolved; 'SUB DIV' and 'STK SPT' splits are read",
+  "E3_partial_files": "a Bc file that parsed only after dropping malformed rows is treated as unreadable for windows that contain it",
+  "E4_liveness_and_guards": "a window is scored once any Bc file dated on or after the exit session is held (a session without a Bc file, e.g. 2022-01-10, no longer blocks scoring forever); non-finite or non-positive prices -> UNRESOLVED_NO_BAR; every outcome, also the dependents', carries scored_utc, the amendment hash and the scorer-code hash",
+  "E5_undated_entitlements": "an entitlement or unknown action with a record date but no ex-date in the window -> unresolved"
+ },
+ "effect_on_registered_dependencies": "STACK_FWD_v1 (c1a82fae...), STACK_FWD_v2 (2f26cada...) and REV_FWD_v1 (39da05a8...) define their target as 'the RANGE_IV_v1 scorer'; they therefore score through range_iv_shadow.score_outcome by reference (their registrations are not edited; none has an outcome). label_extension_20261202.py, fresh_origin_check_20261126.py and research_snapshot.py (non-registered) call share_effect and inherit the correction.",
+ "evidence": {
+  "hand_oracle_fixtures": {
+   "file": "backend/tests/test_range_iv_amendment.py",
+   "result": "every amendment-1 fixture plus the review's cases (HAL / AJMERA-type revisions, postponement beyond the exit, true ex = exit with a stale later date, RGHTS / RIGTS rights, SUB DIV, STK SPT, CNSLDATN, DE-MERGER, partly-paid call, unknown action, misspelled meeting, special dividend, undated demerger, a file with dropped rows, a session without a Bc file, non-finite prices) agree with the hand table",
+   "sha256": "3e4aba04462d55a17c562e8040f9f8b430de615b30a177d0e0ea154879e9c695"
+  },
+  "independent_price_oracle": {
+   "amended": {
+    "AGREE": 927,
+    "AGREE_DATE_OFFSET": 2,
+    "DISAGREE": 21,
+    "NO_BAR": 199,
+    "NO_SESSION": 1,
+    "UNRESOLVED": 26,
+    "WEAK_EVIDENCE": 73
+   },
+   "events": 1249,
+   "iso_era_events": {
+    "amended": {
+     "AGREE": 101,
+     "NO_BAR": 20,
+     "NO_SESSION": 1,
+     "UNRESOLVED": 1,
+     "WEAK_EVIDENCE": 5
+    },
+    "n": 128,
+    "v1": {
+     "AGREE": 9,
+     "DISAGREE": 98,
+     "NO_BAR": 20,
+     "NO_SESSION": 1
+    }
+   },
+   "price_first_scan": {
+    "equity_ex_events_with_bars": 29488,
+    "large_gap_resolved_to_one": 14,
+    "reading": "all 14 are cash dividends (excluded by the registered price-return target) or penny stocks moving one tick on a meeting date: no missed share action"
+   },
+   "registered": {
+    "AGREE": 574,
+    "DISAGREE": 405,
+    "NO_BAR": 199,
+    "NO_SESSION": 1,
+    "UNRESOLVED": 1,
+    "WEAK_EVIDENCE": 69
+   },
+   "results_sha256": "df6bf8ffd5de936743ba6e1cc585ae6b1029e01e89f1af6b97e4857e8abfb268",
+   "sha256": "2c2656e0cf44d1db4139c9b6967733949155ab403dc0d8a409d62accf63df8f4",
+   "tool": "tools/personal/payoff_oracle.py"
+  }
+ },
+ "kind": "SCORING_INTEGRITY (implementation of the registered target; the estimand is unchanged)",
+ "parent_sha256": "850c58c7b03af24419758fae60e51f24ccf9479034f479cf5da8ea5e47362a95",
+ "reason": "independent payoff-integrity review (8 Dec 2026, verdict FAIL, two MANDATORY findings) of amendment 1, before any outcome existed",
+ "recorded_utc": "2026-12-07T23:16:56+00:00",
+ "residuals": [
+  "the frozen z quantiles (registration) were estimated with the registered parser: not re-estimated (that would change the forecasts)",
+  "a Bc ex-date that is wrong by more than the window (the 9 no-gap events above) can still misplace a multiplier",
+  "consolidations are read but kept unresolved (their terms are rarely complete in Bc)",
+  "a genuine second split/bonus of the same kind within 40 days of a first one would be read as a revision of it (none observed)"
+ ],
+ "schema": "TR_PREREGISTRATION_AMENDMENT",
+ "sha256": "a9eeaa67daafb0d11d115359865dd08306e3427f66bc03b070ac5cceb388ac4c",
+ "state_at_amendment": {
+  "outcomes_recorded": {
+   "RANGE_IV_v1": 0,
+   "REV_FWD_v1": 0,
+   "STACK_FWD_v1": 0,
+   "STACK_FWD_v2": 0
+  },
+  "sealed_outcomes_inspected": "none (no outcome file exists); the oracle reads prices only for ex-dates <= 2026-11-24"
+ },
+ "unchanged": [
+  "the forecasts and every issued record",
+  "issuance timestamps and grades",
+  "the counted-origin rule",
+  "the target and horizon",
+  "cash dividends excluded (price return)",
+  "entitlement actions (rights, demerger, arrangement, amalgamation, scheme) unresolved",
+  "the window rule entry < ex-date <= exit",
+  "Bc files dated after the exit session are not read",
+  "the frozen z quantiles",
+  "the evaluation, its timing and decision rule"
+ ]
+}

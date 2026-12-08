@@ -114,3 +114,38 @@ def test_the_rank_note_does_not_overstate_the_evidence(tmp_path):
     make(tmp_path)
     n = RSN.block(tmp_path, "GOODCO")["rank_note"]
     assert "weak" in n and "momentum" in n
+
+
+# ---- corrected-information candidate add-on (8 Dec 2026) -----------------------------------------------------------------------------------------------
+
+def addon(d: Path, rows=None, corrupt=False):
+    (d / "a1r_addon.json").write_text("{not json" if corrupt else json.dumps({"variant": "V3", "historical_ic_v3": {"V3_C": 0.04, "MOM12_1": 0.03}}))
+    rows = rows or [{"symbol": "GOODCO", "C_R_pct": 0.7, "STACK_R_pct": 0.6, "support_EARNINGS": True, "support_ANNOUNCEMENTS": True},
+                    {"symbol": "NEWCO", "C_R_pct": 0.55, "STACK_R_pct": 0.5, "support_EARNINGS": False, "support_ANNOUNCEMENTS": True},
+                    {"symbol": "GOLDBEES", "C_R_pct": 0.9, "STACK_R_pct": 0.9}]
+    (d / "a1r_candidates.csv.gz").write_bytes(gzip.compress(pd.DataFrame(rows).to_csv(index=False).encode()))
+
+
+def test_the_corrected_candidate_is_shown_with_its_support_and_label(tmp_path):
+    d = make(tmp_path)
+    addon(d)
+    b = RSN.block(tmp_path, "GOODCO.NS")
+    cc = b["corrected_candidate"]
+    assert cc["c_pct"] == 70.0 and cc["stack_pct"] == 60.0 and cc["support"] == {"ANNOUNCEMENTS": True}
+    assert "without missing-data penalties" in cc["label"] and "Not validated" in cc["label"]
+
+
+def test_a_low_support_name_gets_no_model_score_at_all_not_even_the_corrected_one(tmp_path):
+    d = make(tmp_path)
+    addon(d)
+    b = RSN.block(tmp_path, "NEWCO.NS")
+    assert b["rank_pct"] is None and b["corrected_candidate"] is None and b["withheld_reason"]
+
+
+def test_an_etf_never_gets_a_corrected_candidate_and_a_corrupt_addon_is_omitted(tmp_path):
+    d = make(tmp_path)
+    addon(d)
+    assert RSN.block(tmp_path, "GOLDBEES.NS")["corrected_candidate"] is None
+    addon(d, corrupt=True)
+    b = RSN.block(tmp_path, "GOODCO.NS")
+    assert b["state"] == "AVAILABLE" and b["corrected_candidate"] is None

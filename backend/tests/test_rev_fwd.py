@@ -17,7 +17,7 @@ LIVE = Path.home() / "Library/Application Support/TrendRadar/private-data/resear
 EXPECTED = ["registration hash verifies", "Friday before the next open -> PROSPECTIVE", "name without analysts recorded UNSCORED with no score (never zero)",
             "scores are within-origin percentile means in (0, 1]; higher revision -> higher score", "same origin refused", "midweek -> PILOT",
             "written after Monday 09:15 -> LATE", "stale panel refused", "missing exchange file refused", "concurrent run refused",
-            "nothing scored before the exit file is held", "matured scoring covers SCORED names only (UNSCORED never scored)", "status counts only",
+            "nothing scored before the exit file is held", "nothing scored before the exit's Bc file is held (RANGE_IV_v1 scorer amendment 1)", "matured scoring covers SCORED names only (UNSCORED never scored)", "status counts only",
             "hash chains verify"]
 
 
