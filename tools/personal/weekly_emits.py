@@ -41,11 +41,13 @@ MAX_ROUNDS = 8
 POLL = dt.timedelta(minutes=30)
 EMIT_LATEST_START_BEFORE_OPEN = dt.timedelta(minutes=40)   # the emit studies' own deadline is the next regular open (not open - 45 min, which is DIST_RISK_v1's)
 STEP_TIMEOUT_S = 45 * 60
-RETRYABLE_HINTS = ("STALE_INPUTS", "not yet published", "not yet", "EMPTY_ROSTER", "LOCKED", "INPUT_GATE_FAILED")   # a gate refusal may clear after a source re-sync; GATE_CHANGED / AMENDMENT_REQUIRED are permanent
+RETRYABLE_HINTS = ("STALE_INPUTS", "not yet published", "not yet", "EMPTY_ROSTER", "LOCKED", "INPUT_GATE_FAILED", "ANNOUNCEMENT_VIEW_STALE", "COVERAGE_INSUFFICIENT")   # a gate refusal may clear after a source re-sync; GATE_CHANGED / AMENDMENT_REQUIRED are permanent
 # an ERROR step is retried in the next bounded round unless its stderr shows a PERMANENT scientific or configuration failure (a contract that does not
 # verify, scoring blocked by a missing amendment, a refused stale/mismatched input table): those stop the chain, never loop
 PERMANENT_ERROR_HINTS = ("does not verify", "scoring BLOCKED", "SECTOR_TABLE_MISMATCH", "refusing a REAL", "does not match the registration",
-                         "amendment hash", "amendment 2 hash", "amendment parent", "amendment 2 parent", "registration hash", "IDENTITY_UNRESOLVED", "LABEL_REKEY_FAILED")
+                         "amendment hash", "amendment 2 hash", "amendment parent", "amendment 2 parent", "registration hash", "IDENTITY_UNRESOLVED", "LABEL_REKEY_FAILED",
+                         "amendment 1 hash", "amendment 1 parent", "amendment 3 hash", "amendment 3 parent", "population: roster-with-close",
+                         "eligibility explanation disagrees", "AMENDMENT_FILE_MISSING", "AMENDMENT_NOT_ANCHORED", "AMENDMENT_NOTE_DUPLICATE", "AMENDMENT_ALREADY_ANCHORED")
 
 
 def last_json(text: str) -> dict | None:

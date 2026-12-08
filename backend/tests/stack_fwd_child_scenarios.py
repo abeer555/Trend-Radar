@@ -35,7 +35,7 @@ from app.forecast import pitroster as PR  # noqa: E402
 
 for p in (SF.OUT, SF.EXCH):
     assert str(p).startswith(str(T)), p
-SF.REG, SF.AMEND, SF.AMEND2 = T / "prereg.json", T / "amend.json", T / "amend2.json"
+SF.REG, SF.AMEND, SF.AMEND2, SF.AMEND3 = T / "prereg.json", T / "amend.json", T / "amend2.json", T / "amend3.json"
 SF.EXCH.mkdir(parents=True, exist_ok=True)
 results: dict = {}
 
@@ -50,14 +50,17 @@ class FakeGBT:
 
 
 N = 5
-state = {"dates": None, "members": np.arange(N)}
+state = {"dates": None, "members": np.arange(N), "ineligible": set()}
 INFO = [{"ident": 100 + a, "symbols": [f"S{a}"]} for a in range(N)]
 
 
 def fake_ctx():
     D = len(state["dates"])
     bp = types.SimpleNamespace(dates=tuple(state["dates"]), close=np.ones((N, D)))
-    return {"bp": bp, "V": np.ones((N, D)), "row_of": np.arange(N), "info": INFO}
+    el = np.ones((N, D), bool)
+    for a in state["ineligible"]:
+        el[a, :] = False
+    return {"bp": bp, "V": np.ones((N, D)), "row_of": np.arange(N), "info": INFO, "bf": {"eligible": el}}
 
 
 L.ctx = fake_ctx
@@ -95,7 +98,7 @@ def fake_qualify(**kw):
     """stands in for the real gate (its real-data acceptance is gate_replay_20261208.py and test_model_input_gate.py); records what it was given."""
     X = np.load(kw["work"] / "features.npz", allow_pickle=True)
     live = (kw["meta"]["origin"] == kw["origin"]).to_numpy()
-    GATE["seen"].append({"origin": kw["origin"], "breadth": X["X"][live, list(X["names"]).index("asof_breadth")].tolist(), "amendment": kw.get("amendment_sha256")})
+    GATE["seen"].append({"origin": kw["origin"], "members": kw["members"], "breadth": X["X"][live, list(X["names"]).index("asof_breadth")].tolist(), "amendment": kw.get("amendment_sha256")})
     hard = [{"check": "CONTEXT_MISSING", "feature": "asof_breadth"}] if GATE["fail"] else []
     return {"schema": "TR_MODEL_INPUT_GATE_V1", "study": kw["study"], "origin": kw["origin"], "status": "FAILED" if hard else "QUALIFIED", "hard_failures": hard,
             "warnings": [{"check": "SOURCE_STALE", "source": "orders_events"}], "info": {}, "live_feature_sha256": "f", "live_design_sha256": "d",
@@ -104,6 +107,8 @@ def fake_qualify(**kw):
 
 
 SF.qualify_inputs = fake_qualify
+VIEW = {"why": None}
+SF.announcement_view_check = lambda: VIEW["why"]
 A.design = lambda X, meta, fam, names, use: (np.asarray(X, float), 1)
 
 
@@ -299,7 +304,7 @@ check("scorer ignores the legacy record and abandoned partial records", not any(
       and sum(1 for b in bodies("outcomes.ndjson") if b["origin"] == "2027-03-19") == 0, "")
 check("re-score is idempotent", SF.score().get("scored") == 0)
 st = SF.status()
-check("status shows counts only (no outcome value)", "y" not in json.dumps(st).replace('"y', '').lower() or all(k in ("origins", "complete_issues", "abandoned_issues", "counted_origins", "needed", "outcomes_recorded", "evaluation", "counting_rule", "classification", "prospective_issued_before_amendment_2", "prospective_issued_all") for k in st), list(st))
+check("status shows counts only (no outcome value)", "y" not in json.dumps(st).replace('"y', '').lower() or all(k in ("origins", "complete_issues", "abandoned_issues", "counted_origins", "needed", "outcomes_recorded", "evaluation", "counting_rule", "classification", "prospective_issued_before_amendment_2", "prospective_issued_all", "population_rule", "prospective_not_counted_population_rule") for k in st), list(st))
 ok1, _, n1 = H.verify_ledger(SF.OUT / "predictions.ndjson")
 ok2, _, n2 = H.verify_ledger(SF.OUT / "outcomes.ndjson")
 check("both hash chains verify", ok1 and ok2, f"{n1} predictions, {n2} outcomes")
@@ -384,4 +389,87 @@ check("sector table: a different file in the working directory is refused, nothi
       "SECTOR_TABLE_MISMATCH" in r.get("reason", "") and len(bodies()) == n_before, r.get("reason"))
 check("sector table: from a neutral working directory the build reads exactly the recorded file", SF.sector_table_in_use().resolve() == SF.SECTOR_TABLE.resolve())
 
+# release 9 Dec 2026: announcement view, eligibility amendment 3 (population = the training issuance rule) and its counting
+import stack_population as SP  # noqa: E402
+n_b, n_g = len(bodies()), len(GATE["seen"])
+VIEW["why"] = "ANNOUNCEMENT_VIEW_STALE: the per-symbol announcement view (2026-11-19) lags the synced store (2027-07-02)"
+r = emit_for("2027-07-02", "2027-07-03T10:00:00")
+VIEW["why"] = None
+check("announcement view behind the synced store -> refused ANNOUNCEMENT_VIEW_STALE before any build or gate, nothing written",
+      "ANNOUNCEMENT_VIEW_STALE" in r.get("reason", "") and len(bodies()) == n_b and len(GATE["seen"]) == n_g, r.get("reason"))
+state["ineligible"] = {2}
+r = emit_for("2027-07-09", "2027-07-10T10:00:00")
+pre = [b for b in bodies() if b.get("kind") == "ISSUE_COMPLETE" and b["origin"] == "2027-07-09"][0]
+check("before amendment 3 the registered population is unchanged (an ineligible member is still issued, no population block)",
+      r.get("records_written") == N and pre["inputs"]["population"] is None, r)
+FakeDT.NOW = FakeDT.NOW + dt.timedelta(hours=2)              # the amendment is recorded after the earlier issue was written
+SF.amend3()
+a3 = SF.amendment3()
+check("amendment 3 verifies, links to amendment 2 and pins stack_population.py",
+      a3["parent_sha256"] == SF.amendment2()["sha256"] and a3["code"]["pinned"]["stack_population"] == SP.code_sha256() and a3["amendment"] == 3, a3["sha256"])
+r = emit_for("2027-07-16", "2027-07-17T10:00:00")
+comp = [b for b in bodies() if b.get("kind") == "ISSUE_COMPLETE" and b["origin"] == "2027-07-16"][0]
+fc = [b for b in bodies() if b.get("kind") == "FORECAST" and b["origin"] == "2027-07-16"]
+popb = comp["inputs"]["population"]
+check("amendment 3: the ineligible member is excluded (select then filter, no refill), recorded with a reason, never forecast",
+      r.get("records_written") == N - 1 and sorted(b["a"] for b in fc) == [0, 1, 3, 4] and popb["amendment_sha256"] == a3["sha256"]
+      and popb["roster_with_close"] == N and popb["issued"] == N - 1 and list(popb["excluded"]) == ["2"] and popb["excluded"]["2"]["reasons"], popb)
+check("amendment 3: the gate qualified the filtered population and saw the unchanged roster breadth on every issued row",
+      GATE["seen"][-1]["members"] == N - 1 and GATE["seen"][-1]["breadth"] == [0.5] * (N - 1), GATE["seen"][-1])
+state["ineligible"] = set()
+H.Ledger(SF.OUT / "predictions.ndjson").append({"kind": "FORECAST", "origin": "2027-07-30", "issue_id": "nopop", "a": 0, "grade": "PROSPECTIVE", "written_utc": "2099-01-01T00:00:00+00:00"})
+H.Ledger(SF.OUT / "predictions.ndjson").append({"kind": "ISSUE_COMPLETE", "origin": "2027-07-30", "issue_id": "nopop", "records": 1, "grade": "PROSPECTIVE",
+                                                 "inputs": {"input_gate": {"status": "QUALIFIED", "gate_code_sha256": SL.pinned_code()["model_input_gate"]}, "population": None}})
+st3 = SF.status()
+_all = bodies(); _pos = SP.governed_after(_all, a3)
+counted = {b["origin"] for k, b in enumerate(_all) if b.get("kind") == "ISSUE_COMPLETE" and SF.counts(b, SF.amendment2(), a3, k > _pos)}
+check("counting after amendment 3: the earlier issue keeps counting with its population; the amended issue counts; an issue written after it without the "
+      "population rule does not", "2027-07-09" in counted and "2027-07-16" in counted and "2027-07-30" not in counted
+      and st3["prospective_not_counted_population_rule"] == ["2027-07-30"] and st3["population_rule"]["amendment_3"] == a3["sha256"] and st3["population_rule"]["issues"]["2027-07-16"] == N - 1, sorted(counted)[-4:])
+orig_cs = SP.pinned_code
+SP.pinned_code = lambda: {**orig_cs(), "panelfeat": "3" * 64}                 # a silent edit of the rule's constants
+n_b = len(bodies())
+r = emit_for("2027-07-23", "2027-07-24T10:00:00")
+SP.pinned_code = orig_cs
+check("population code changed after amendment 3 -> refused POPULATION_CODE_CHANGED, nothing written",
+      "POPULATION_CODE_CHANGED" in r.get("reason", "") and len(bodies()) == n_b, r.get("reason"))
+check("amendment 3 cannot be rewritten", fails(SF.amend3, "AMENDMENT_ALREADY_ANCHORED"))
+notes = [b for b in bodies() if b.get("kind") == "AMENDMENT_NOTE" and b.get("policy") == SP.POLICY]
+check("amendment 3 is anchored: one hash-chained AMENDMENT_NOTE with its hash, classifying the earlier issues, no record changed",
+      len(notes) == 1 and notes[0]["amendment_sha256"] == a3["sha256"] and notes[0]["records_changed"] == 0 and "2027-07-09" in notes[0]["classification"], notes)
+check("amendment 3: ISSUE_COMPLETE records the announcement view's provenance key", "announcement_view" in comp["inputs"], list(comp["inputs"]))
+check("amendment 3: the population module pins panelfeat.py and bhavpanel.py too", set(a3["code"]["pinned"]) == {"stack_population", "panelfeat", "bhavpanel"})
+_saved = SF.AMEND3.read_text()
+SF.AMEND3.unlink()
+n_b = len(bodies())
+try:
+    r = emit_for("2027-08-06", "2027-08-07T10:00:00"); _why = r.get("reason", "")
+except SystemExit as e:
+    _why = str(e)
+check("amendment 3 file deleted after its note -> AMENDMENT_FILE_MISSING, nothing written", "AMENDMENT_FILE_MISSING" in _why and len(bodies()) == n_b, _why)
+_forged = json.loads(_saved); _forged["recorded_utc"] = "2099-01-01T00:00:00+00:00"; _forged.pop("sha256"); _forged["sha256"] = SF.canon(_forged)
+SF.AMEND3.write_text(json.dumps(_forged))
+try:
+    emit_for("2027-08-06", "2027-08-07T11:00:00"); _ok = False
+except AssertionError as e:
+    _ok = "hash" in str(e)
+check("amendment 3 file re-hashed with a later recorded_utc -> refused (hash differs from the anchored note), nothing written", _ok and len(bodies()) == n_b)
+SF.AMEND3.write_text(_saved)
+ok1, _, n1 = H.verify_ledger(SF.OUT / "predictions.ndjson")
+check("hash chain verifies after the amendment-3 scenarios", ok1, n1)
+
+# review C2 N1: delete-and-re-record must never un-govern earlier issues; a duplicate note fails closed
+_cnt = SF.status()["counted_origins"]
+_saved = SF.AMEND3.read_text(); SF.AMEND3.unlink()
+check("amendment 3: re-recording after deleting the file is refused (AMENDMENT_ALREADY_ANCHORED); counting unchanged once restored",
+      fails(SF.amend3, "AMENDMENT_ALREADY_ANCHORED") and not SF.AMEND3.exists() and (SF.AMEND3.write_text(_saved) or True) and SF.status()["counted_origins"] == _cnt)
+_dup = [b for b in bodies() if b.get("kind") == "AMENDMENT_NOTE" and b.get("policy") == SP.POLICY][0]
+H.Ledger(SF.OUT / "predictions.ndjson").append(dict(_dup))
+n_b = len(bodies())
+try:
+    emit_for("2027-08-13", "2027-08-14T10:00:00"); _e = ""
+except SystemExit as e:
+    _e = str(e)
+check("amendment 3: a duplicate note makes emit and status refuse (AMENDMENT_NOTE_DUPLICATE), nothing written",
+      "AMENDMENT_NOTE_DUPLICATE" in _e and fails(SF.status, "AMENDMENT_NOTE_DUPLICATE") and len(bodies()) == n_b, _e)
 print(json.dumps(results))

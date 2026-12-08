@@ -31,6 +31,7 @@ RES = trhome.research()
 OUT = RES / "rev-fwd"
 EXCH = RES / "nse-bhavcopy"
 REG = ROOT / "docs" / "forecasting" / "preregistration-rev-fwd-v1.json"
+AMEND = ROOT / "docs" / "forecasting" / "preregistration-rev-fwd-v1-amendment-1.json"
 MIN_ANALYSTS = 3
 COMPONENTS = ("rev30_0y", "net_rev30_0y", "rec_change_1m")
 
@@ -76,6 +77,119 @@ def registration() -> dict:
     return r
 
 
+def amendment() -> dict | None:
+    """amendment 1 (acquisition quality and minimum coverage, 9 Dec 2026); None while not recorded (the emit then issues as registered)."""
+    notes = _notes()
+    if len(notes) > 1:
+        raise SystemExit(f"AMENDMENT_NOTE_DUPLICATE: the journal holds {len(notes)} notes for REV_FWD_v1 amendment 1; nothing issued")
+    if not AMEND.exists():
+        if notes:
+            raise SystemExit(f"AMENDMENT_FILE_MISSING: the journal anchors REV_FWD_v1 amendment 1 ({notes[-1]['amendment_sha256'][:12]}) but its file is absent; nothing issued")
+        return None
+    a = json.loads(AMEND.read_text())
+    assert canon({k: v for k, v in a.items() if k != "sha256"}) == a["sha256"], "amendment 1 hash"
+    assert a["parent_sha256"] == registration()["sha256"], "amendment 1 parent"
+    if not notes:
+        raise SystemExit("AMENDMENT_NOT_ANCHORED: REV_FWD_v1 amendment 1 exists but the journal holds no note for it; nothing issued")
+    assert notes[-1]["amendment_sha256"] == a["sha256"], "amendment 1 hash"
+    return a
+
+
+def _notes() -> list[dict]:
+    return [b for b in _bodies() if b.get("kind") == "AMENDMENT_NOTE" and b.get("policy") == "TR_REV_COVERAGE_V1" and b.get("amendment") == 1]
+
+
+def _bodies() -> list[dict]:
+    p = OUT / "predictions.ndjson"
+    return [json.loads(x)["body"] for x in p.read_text().splitlines() if x.strip()] if p.exists() else []
+
+
+def amend():
+    """Amendment 1: classify every expected response and refuse an issue below the frozen coverage policy (rev_coverage.py, pinned)."""
+    import rev_coverage as RC
+    with run_lock() as got:
+        if not got:
+            raise SystemExit("LOCKED: an emit or score is running; record the amendment afterwards")
+        if _notes():                                              # checked INSIDE the lock (review C2 delta-2, residual 1)
+            raise SystemExit("AMENDMENT_ALREADY_ANCHORED: the journal already holds a note for REV_FWD_v1 amendment 1; never re-recorded")
+        return _amend(RC)
+
+
+def _amend(RC):
+    p = OUT / "predictions.ndjson"
+    bodies = [json.loads(x)["body"] for x in p.read_text().splitlines() if x.strip()] if p.exists() else []
+    op = OUT / "outcomes.ndjson"
+    a = {"schema": "TR_PREREGISTRATION_AMENDMENT", "candidate_version": "REV_FWD_v1", "amendment": 1, "parent_sha256": registration()["sha256"],
+         "recorded_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+         "authority": "owner directive of 9 Dec 2026, Part I s2 item 2: 'A REV_FWD_v1 acquisition-quality and minimum-coverage amendment, justified and frozen "
+                      "before examining outcomes.'",
+         "defect": "the registration completes and counts an issue whatever share of the expected analyst responses were acquired or scorable, and it "
+                   "records a failed request and a genuinely absent estimate identically (UNSCORED)",
+         "change": {"classification": "rev_coverage.py module docstring (ten classes; one per expected security; denominators fixed by the expected population)",
+                    "policy": {"acquisition_min": RC.ACQ_MIN, "scorable_min": RC.SCORABLE_MIN, "retries": f"at most {len(RC.RETRY_WAITS_S)} further passes after {RC.RETRY_WAITS_S} s, "
+                               "retryable classes only", "stale_hours": RC.STALE_HOURS},
+                    "justification": "rev_coverage.py docstring: of three held snapshots the classifier accepts two as as-of snapshots (2026-11-25: 225/225 "
+                                     "acquired, 0.880 scorable; 2026-12-04: 239/239, 0.862); the third (2026-11-26) was a pre-close pilot classified STALE "
+                                     "in full, so 1 of 3 would be refused and the acquisition floor rests on two valid observations; every unscored name in "
+                                     "the valid snapshots was structural and stable; outcome-blind evidence only",
+                    "rate_limit": "a provider refusal (401/403/429) stops the run inside analyst_snapshot before any receipt; the weekly chain records an ERROR "
+                                  "and retries in a later round (RATE_LIMITED is not reached in-run)",
+                    "scoring": "only symbols classed OK_SCORABLE are scored",
+                    "suspect_drop": "a name that had >= 3 analysts in its previous snapshot and now shows fewer is retried; if the drop is genuine it counts "
+                                    "as an acquisition failure for that one week only (the next week's prior is the lower count); the 0.95 floor bounds the effect",
+                    "records": "each FORECAST record carries its response class; ISSUE_COMPLETE carries the coverage receipt (sha256) and this amendment's hash",
+                    "refusal": "below policy after retries: nothing written, reason COVERAGE_INSUFFICIENT (retryable by the weekly chain until the registered "
+                               "deadline; then the origin is MISSED, never backdated)"},
+         "unchanged": ["score, components and the 3-analyst rule", "population, origin, grade and deadline", "target and scorer", "evaluation, threshold, 156 "
+                       "counted origins and the not-before date"],
+         "counting": "an origin counts only with a PROSPECTIVE complete issue; for an issue written after this amendment is recorded, its ISSUE_COMPLETE must "
+                     "carry a QUALIFIED coverage receipt under this amendment",
+         "power": "the two valid held snapshots both qualify (the pre-close pilot would be refused); at the stated power a refusal of k origins delays "
+                  "the evaluation by k weeks (the count of 156 is unchanged)",
+         "effective_boundary": "the first complete issue after this amendment's AMENDMENT_NOTE in the journal: origin 2026-12-11 if recorded before Fri "
+                               "11 Dec 2026 18:30 IST, else the first later origin",
+         "issues_before_this_amendment": [{"origin": b["origin"], "grade": b["grade"], "records": b["records"], "scored": b["scored"]} for b in bodies if b.get("kind") == "ISSUE_COMPLETE"],
+         "pre_outcome_classification": {"2026-12-04": "complete acquisition (239/239 responses), scorable 206/239 = 0.862; the 33 unscored are structural "
+                                                      "(10 with no analyst count and 4 with no estimates, at least 6 of these 14 ETFs; 19 with 1-2 "
+                                                      "analysts); under this policy it would QUALIFY; it stays counted as issued, no record changed"},
+         "outcome_access": {"outcomes_recorded_at_amendment": sum(1 for x in op.read_text().splitlines() if x.strip()) if op.exists() else 0,
+                            "statement": "no REV outcome was read to design this amendment"},
+         "code": {"pinned": {"rev_coverage": RC.code_sha256()}, "emit_file": {"path": "tools/personal/rev_fwd.py", "sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}}}
+    a["sha256"] = canon(a)
+    from app.forecast.hindcast import Ledger
+    OUT.mkdir(parents=True, exist_ok=True)
+    note = {"kind": "AMENDMENT_NOTE", "policy": "TR_REV_COVERAGE_V1", "amendment_sha256": a["sha256"], "amendment": 1, "recorded_utc": a["recorded_utc"],
+            "classification": {b["origin"]: f"{b['grade']} complete issue before amendment 1: no coverage receipt; counted by the registration's rule"
+                               for b in bodies if b.get("kind") == "ISSUE_COMPLETE"},
+            "governs": "every ISSUE_COMPLETE after this note in the chain", "records_changed": 0}
+    recovered = AMEND.exists()
+    if recovered:                                                 # a crash between the two writes: verify the file and append only the missing note
+        a = json.loads(AMEND.read_text())
+        assert canon({k: v for k, v in a.items() if k != "sha256"}) == a["sha256"], "amendment 1 hash"
+        assert a["parent_sha256"] == registration()["sha256"], "amendment 1 parent"
+        note["amendment_sha256"], note["recorded_utc"] = a["sha256"], a["recorded_utc"]
+    else:
+        AMEND.write_text(json.dumps(a, indent=1))
+    Ledger(OUT / "predictions.ndjson").append(note)               # anchors the amendment in the hash chain (protocol review C2, M1)
+    print("amendment 1", a["sha256"])
+
+
+def sleep(s: float) -> None:
+    """seam for the isolated tests."""
+    import time
+    time.sleep(s)
+
+
+def counts(issue_complete: dict, am: dict | None, governed: bool) -> bool:
+    """a PROSPECTIVE complete issue; one after the amendment's note in the chain (governed) also needs a QUALIFIED coverage receipt under it."""
+    if issue_complete.get("grade") != "PROSPECTIVE":
+        return False
+    if am is None or not governed:
+        return True
+    cov = issue_complete.get("coverage") or {}
+    return cov.get("status") == "QUALIFIED" and cov.get("amendment_sha256") == am["sha256"]
+
+
 @contextlib.contextmanager
 def run_lock():
     OUT.mkdir(parents=True, exist_ok=True)
@@ -114,7 +228,12 @@ def _emit() -> dict:
     import range_iv_shadow as RV
     from app.forecast import pitroster as PR
     from app.forecast.hindcast import Ledger
+    import rev_coverage as RC
     reg = registration()
+    am = amendment()
+    why = RC.check(am)
+    if why:
+        return {"records_written": 0, "reason": why}
     c = L.ctx()
     dates = list(c["bp"].dates)
     origin = dates[-1]
@@ -139,9 +258,27 @@ def _emit() -> dict:
     sl.parent.mkdir(parents=True, exist_ok=True)
     sl.write_text(json.dumps(sorted(set(syms.values()))))
     AS.snapshot(origin, str(sl))
+    cov = None
+    if am is not None:                                       # amendment 1: classify every expected response; bounded retries; refuse below policy
+        expected = sorted(set(syms.values()))
+        cov = RC.qualify(AS.OUT, origin, expected, dt.datetime.now(dt.timezone.utc), am["sha256"])
+        deadline_utc = cal.open_after(od).astimezone(dt.timezone.utc)
+        for wait in RC.RETRY_WAITS_S:
+            if not RC.should_retry(cov, dt.datetime.now(dt.timezone.utc), wait, deadline_utc):   # bounded; never in an outage or near the deadline
+                break
+            sleep(wait)
+            RC.prepare_retry(AS.OUT, origin, cov["retryable"])
+            AS.snapshot(origin, str(sl))
+            cov = RC.qualify(AS.OUT, origin, expected, dt.datetime.now(dt.timezone.utc), am["sha256"])
+        with open(OUT / "coverage-receipts.ndjson", "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(cov, sort_keys=True) + "\n")
+        if cov["status"] != "QUALIFIED":
+            return {"origin": origin, "records_written": 0, "reason": RC.failure_reason(cov), "coverage_receipt_sha256": cov["receipt_sha256"]}
     man = json.loads((AS.OUT / origin / "manifest.json").read_text())
     last_fetch = max(v["fetched_utc"] for v in man.values() if v.get("state") == "ok")
     feat = AS.features(origin)
+    if cov is not None:                                       # amendment 1: only responses classed OK_SCORABLE are scored
+        feat = feat[feat.symbol.map(lambda x: cov["by_symbol"].get(x) == "OK_SCORABLE")]
     sc = score_frame(feat).set_index("symbol")
     win = cal.planned_window(od, 20)
     deadline = cal.open_after(od)
@@ -157,13 +294,16 @@ def _emit() -> dict:
         row = sc.loc[s] if s in sc.index else None
         led.append({"kind": "FORECAST", "candidate_version": "REV_FWD_v1", "registration_sha256": reg["sha256"], "issue_id": issue_id, "origin": origin, "a": a,
                     "ident": info[a]["ident"], "symbol": s, "state": "SCORED" if row is not None else "UNSCORED",
+                    "response_class": cov["by_symbol"].get(s) if cov else None,
                     "rev": float(row["rev"]) if row is not None else None,
                     "components": {k: (float(row[k]) if row is not None and pd.notna(row[k]) else None) for k in COMPONENTS},
                     "n_analysts_0y": float(row["n_analysts_0y"]) if row is not None else None, "snapshot_sha256": (man.get(s) or {}).get("sha256"),
                     "entry_session": str(win.get("entry")), "exit_session": str(win.get("exit")), "grade": grade, "written_utc": written.isoformat(timespec="seconds")})
         n_scored += row is not None
     led.append({"kind": "ISSUE_COMPLETE", "origin": origin, "issue_id": issue_id, "records": len(members), "scored": n_scored, "grade": grade,
-                "snapshot_last_fetch_utc": last_fetch, "exchange_sha256": hashlib.sha256((EXCH / f"{origin}.zip").read_bytes()).hexdigest()})
+                "snapshot_last_fetch_utc": last_fetch, "exchange_sha256": hashlib.sha256((EXCH / f"{origin}.zip").read_bytes()).hexdigest(),
+                "coverage": ({"status": cov["status"], "receipt_sha256": cov["receipt_sha256"], "amendment_sha256": am["sha256"], "acquisition_coverage": cov["acquisition_coverage"],
+                              "scorable_coverage": cov["scorable_coverage"], "classes": cov["classes"]} if cov else None)})
     return {"origin": origin, "records_written": len(members), "scored": n_scored, "grade": grade}
 
 
@@ -201,13 +341,18 @@ def status() -> dict:
     p, o = OUT / "predictions.ndjson", OUT / "outcomes.ndjson"
     recs = [json.loads(x)["body"] for x in p.read_text().splitlines() if x.strip()] if p.exists() else []
     comp = [r for r in recs if r.get("kind") == "ISSUE_COMPLETE"]
-    return {"complete_issues": [{"origin": r["origin"], "grade": r["grade"], "records": r["records"], "scored": r["scored"]} for r in comp],
-            "counted_origins": len({r["origin"] for r in comp if r["grade"] == "PROSPECTIVE"}), "needed": 156,
+    am = amendment() if (AMEND.exists() or p.exists()) else None
+    pos = next((k for k, b in enumerate(recs) if am and b.get("kind") == "AMENDMENT_NOTE" and b.get("policy") == "TR_REV_COVERAGE_V1"), None)   # exactly one (amendment() checks)
+    idx = {id(r): k for k, r in enumerate(recs)}
+    return {"complete_issues": [{"origin": r["origin"], "grade": r["grade"], "records": r["records"], "scored": r["scored"],
+                                 "coverage": (r.get("coverage") or {}).get("status", "NONE (before amendment 1)")} for r in comp],
+            "counted_origins": len({r["origin"] for r in comp if counts(r, am, pos is not None and idx[id(r)] > pos)}), "needed": 156,
+            "counting_rule": "a PROSPECTIVE complete issue; after amendment 1's AMENDMENT_NOTE in the chain also a QUALIFIED coverage receipt under it",
             "outcomes_recorded": sum(1 for x in o.read_text().splitlines() if x.strip()) if o.exists() else 0,
             "evaluation": "once, after 156 counted origins have matured; not before 2029-11-30; no IC or outcome is shown before then"}
 
 
 if __name__ == "__main__":
-    out = {"register": register, "emit": emit, "score": score, "status": status}[sys.argv[1]]()
+    out = {"register": register, "amend": amend, "emit": emit, "score": score, "status": status}[sys.argv[1]]()
     if out is not None:
         print(json.dumps(out, default=str))

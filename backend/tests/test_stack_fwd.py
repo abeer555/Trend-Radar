@@ -96,6 +96,22 @@ EXPECTED = [
     "label re-key: a label keyed to the live origin is never attached (live rows are not in the map)",
     "sector table: a different file in the working directory is refused, nothing written",
     "sector table: from a neutral working directory the build reads exactly the recorded file",
+    "amendment 3: re-recording after deleting the file is refused (AMENDMENT_ALREADY_ANCHORED); counting unchanged once restored",
+    "amendment 3: a duplicate note makes emit and status refuse (AMENDMENT_NOTE_DUPLICATE), nothing written",
+    "announcement view behind the synced store -> refused ANNOUNCEMENT_VIEW_STALE before any build or gate, nothing written",
+    "before amendment 3 the registered population is unchanged (an ineligible member is still issued, no population block)",
+    "amendment 3 verifies, links to amendment 2 and pins stack_population.py",
+    "amendment 3: the ineligible member is excluded (select then filter, no refill), recorded with a reason, never forecast",
+    "amendment 3: the gate qualified the filtered population and saw the unchanged roster breadth on every issued row",
+    "counting after amendment 3: the earlier issue keeps counting with its population; the amended issue counts; an issue written after it without the population rule does not",
+    "population code changed after amendment 3 -> refused POPULATION_CODE_CHANGED, nothing written",
+    "amendment 3 cannot be rewritten",
+    "amendment 3 is anchored: one hash-chained AMENDMENT_NOTE with its hash, classifying the earlier issues, no record changed",
+    "amendment 3: ISSUE_COMPLETE records the announcement view's provenance key",
+    "amendment 3: the population module pins panelfeat.py and bhavpanel.py too",
+    "amendment 3 file deleted after its note -> AMENDMENT_FILE_MISSING, nothing written",
+    "amendment 3 file re-hashed with a later recorded_utc -> refused (hash differs from the anchored note), nothing written",
+    "hash chain verifies after the amendment-3 scenarios",
 ]
 
 

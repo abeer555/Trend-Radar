@@ -262,6 +262,10 @@ def run(replay: list[str]) -> dict:
     import agg_all_signals_a1 as A
     import liquid250_benchmark_20261125 as L
     import range_iv_shadow as RV
+    import stack_fwd as SF
+    why = SF.announcement_view_check()                   # release 9 Dec 2026: the per-symbol announcement view must reflect the synced store
+    if why:
+        raise SystemExit(why)
     created = dt.datetime.now(dt.timezone.utc)
     before = journal_fingerprint()
     cal = RV.cal()
@@ -374,7 +378,7 @@ def run(replay: list[str]) -> dict:
            "model_cards": cards,
            "matured_labels": {"rule": "panel origin index j + 22 <= cutoff index, frozen v2 labels re-keyed (the frozen issuance ends 2026-10-19; later weekly origins are not in it)", "rows": int(matured.sum()),
                               "median_pct": med, "base_rate_positive": base_rate, **hq},
-           "inputs": {"earnings_records_sha256": sha((R / "earnings/records.json.gz").read_bytes()), "announcements_index_sha256": sha((R / "nse-announcements/index.sqlite").read_bytes()),
+           "inputs": {"announcement_view": __import__("ann_legacy_view").provenance(), "earnings_records_sha256": sha((R / "earnings/records.json.gz").read_bytes()), "announcements_index_sha256": sha((R / "nse-announcements/index.sqlite").read_bytes()),
                       "exchange_file_cutoff_sha256": sha((R / "nse-bhavcopy" / f"{cutoff}.zip").read_bytes()), "nsei_history_sha256": sha((R / "history-max/^NSEI.csv.gz").read_bytes()),
                       "identity_map": json.loads((work / "identity_map.json").read_text()), "features_sha256": sha((work / "features.npz").read_bytes()), "rows_sha256": sha((work / "rows.csv.gz").read_bytes())},
            "input_gate": {k: {"status": g["status"], "receipt_sha256": g["receipt_sha256"], "gate_code_sha256": g["gate_code_sha256"],

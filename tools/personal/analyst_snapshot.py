@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/personal"))
 sys.path.insert(0, str(ROOT / "backend"))
 import trhome  # noqa: E402
+from app.forecast.announce_store import _atomic_write  # noqa: E402
 
 R = trhome.research()
 OUT = R / "analyst-snapshots"
@@ -68,9 +69,9 @@ def snapshot(origin: str, symbols_from: str | None = None):
             msg = str(e)
             man[s] = {"state": type(e).__name__, "detail": msg[:160]}
             if any(c in msg for c in ("401", "403", "429", "Too Many Requests")):
-                man_p.write_text(json.dumps(man, indent=1))
+                _atomic_write(man_p, json.dumps(man, indent=1).encode())
                 raise SystemExit(f"stopping: {msg[:120]}")
-        man_p.write_text(json.dumps(man, indent=1))
+        _atomic_write(man_p, json.dumps(man, indent=1).encode())
         time.sleep(1.0)
     from collections import Counter
     print(Counter(v["state"] for v in man.values()))
@@ -87,11 +88,18 @@ def _get(recs, period, field):
 
 
 def features(origin: str) -> pd.DataFrame:
-    rows = []
+    recs = []
     for f in sorted((OUT / origin).glob("*.json")):
         if f.name in ("manifest.json", "census.json"):
             continue
-        r = json.loads(f.read_text())
+        recs.append(json.loads(f.read_text()))
+    return features_from_records(recs)
+
+
+def features_from_records(recs: list[dict]) -> pd.DataFrame:
+    """the registered REV components of each raw snapshot record (records without a symbol are skipped)."""
+    rows = []
+    for r in recs:
         if "symbol" not in r:
             continue
         cur, d30, d90 = _get(r.get("eps_trend"), "0y", "current"), _get(r.get("eps_trend"), "0y", "30daysAgo"), _get(r.get("eps_trend"), "0y", "90daysAgo")

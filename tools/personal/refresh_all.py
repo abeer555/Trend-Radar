@@ -153,7 +153,18 @@ def step_mto() -> RP.StepResult:
 def step_announcements() -> RP.StepResult:
     import nse_announcements_sync as NS
     s = NS.run()
-    return RP.StepResult("OK", rows_added=s["new"] + s["corrections"], last_event_time=s.get("last_event_date"), coverage_through=s.get("to"), coverage=s.get("coverage_90d"), version=f"classifier-{_classifier_version()}")
+    # release 9 Dec 2026: A1's registered reader opens the per-symbol view, not the append-only store; extend it with what the feed published since
+    # each file was captured (data only; ann_legacy_view.py). A failure is recorded and the STACK emits refuse ANNOUNCEMENT_VIEW_STALE.
+    try:                                                   # a view failure never costs the sync result or the earnings step (operations review E2, M1)
+        import ann_legacy_view as AV
+        v = AV.materialize()
+        view = f"legacy-view +{v['totals']['appended']}"
+    except BaseException as e:  # noqa: BLE001
+        if isinstance(e, KeyboardInterrupt):
+            raise
+        view = f"legacy-view FAILED {type(e).__name__}: {str(e)[:80]}"
+    return RP.StepResult("OK", rows_added=s["new"] + s["corrections"], last_event_time=s.get("last_event_date"), coverage_through=s.get("to"), coverage=s.get("coverage_90d"),
+                         version=f"classifier-{_classifier_version()}; {view}")
 
 
 EARN_STALE_DAYS = 120                  # a quarter is published about 45-75 days after its period end: no filing for 120 days means the source has stopped delivering new quarters

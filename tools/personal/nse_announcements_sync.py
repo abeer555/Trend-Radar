@@ -54,6 +54,8 @@ def run(today: dt.date | None = None, store_dir: Path = STORE) -> dict:
     store = AS.Store(store_dir)
     now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     notes = {}
+    if store.count() == 0 and any(store_dir.glob("*.json.gz")) and (store_dir / "legacy-view-state.json").exists():
+        raise SystemExit("refusing a legacy import: the per-symbol files are a DERIVED view (ann_legacy_view.py); restore the store from backup instead")
     if store.count() == 0 and any(store_dir.glob("*.json.gz")):
         notes["legacy_import"] = AS.import_legacy(store, store_dir)
     today = today or dt.date.today()

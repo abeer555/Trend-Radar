@@ -21,6 +21,8 @@ DELAY = 3.0
 
 
 def main() -> None:
+    if (BASE / "legacy-view-state.json").exists():
+        raise SystemExit("refusing: the per-symbol files are now a DERIVED view maintained by ann_legacy_view.py (release 9 Dec 2026); the sync feeds the store")
     BASE.mkdir(parents=True, exist_ok=True)
     symbols = sorted(f.name[:-len(".NS.csv.gz")] for f in HIST.glob("*.NS.csv.gz"))
     man_path = BASE / "manifest.ndjson"

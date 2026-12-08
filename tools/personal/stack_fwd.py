@@ -39,6 +39,7 @@ SECTOR_TABLE = ROOT / "backend" / "data" / "nifty500.csv"
 REFIT_EVERY = 13
 AMEND = ROOT / "docs" / "forecasting" / "preregistration-stack-fwd-v1-amendment-1.json"
 AMEND2 = ROOT / "docs" / "forecasting" / "preregistration-stack-fwd-v1-amendment-2.json"
+AMEND3 = ROOT / "docs" / "forecasting" / "preregistration-stack-fwd-v1-amendment-3.json"
 INCIDENT = RES / "breadth-incident-20261208"
 
 
@@ -119,6 +120,41 @@ def amend2():
     OUT.mkdir(parents=True, exist_ok=True)
     Ledger(OUT / "predictions.ndjson").append(SL.classification_note(OUT, a))   # hash-chained classification of earlier issues; no record changed
     print("amendment 2", a["sha256"])
+
+
+def amendment3() -> dict | None:
+    """amendment 3 (forecast-time population = the training issuance rule, 9 Dec 2026), hash-linked to amendment 2; None while not recorded
+    (the emit then issues the amendment-2 population: the roster with a close)."""
+    import stack_population as SP
+    if not AMEND3.exists() and not (OUT / "predictions.ndjson").exists():
+        return None
+    return SP.load_anchored(AMEND3, OUT / "predictions.ndjson", 3, amendment2()["sha256"], canon)
+
+
+def amend3():
+    """Amendment 3: issue only the roster members that the training issuance rule admits at the origin (stack_population.py, pinned). Recorded ONCE,
+    under the study lock, before the first issue it governs: the file, then a hash-chained AMENDMENT_NOTE (stack_population.record)."""
+    import stack_population as SP
+    with run_lock() as got:
+        if not got:
+            raise SystemExit("LOCKED: an emit or score is running; record the amendment afterwards")
+        r = SP.record(AMEND3, OUT / "predictions.ndjson",
+                      lambda: SP.amendment_text(study="STACK_FWD_v1", number=3, parent_sha256=amendment2()["sha256"], journal="stack-fwd", emit_file=Path(__file__),
+                                                res=RES, evaluation_not_before="2029-11-26", recorded_utc=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")),
+                      3, amendment2()["sha256"], canon)
+    print("amendment 3", r["sha256"], "(recovered the missing note)" if r["recovered_missing_note"] else "")
+
+
+def announcement_view_check() -> str | None:
+    """None when A1's per-symbol announcement view reflects the synced store; one bounded attempt to extend it first (ann_legacy_view.py, data only)."""
+    import ann_legacy_view as AV
+    if AV.check() is None:
+        return None
+    try:
+        AV.materialize()
+    except (Exception, SystemExit) as e:  # noqa: BLE001 - any failure (e.g. a locked store during a sync) is a clean, retryable refusal (review E2)
+        return f"ANNOUNCEMENT_VIEW_STALE: extending the view failed ({type(e).__name__}: {str(e)[:120]}); nothing issued"
+    return AV.check()
 
 
 def qualify_inputs(**kw) -> dict:
@@ -300,6 +336,11 @@ def _emit() -> dict:
     why = SL.code_check(am)
     if why:
         return {"records_written": 0, "reason": why}
+    import stack_population as SP
+    am3 = amendment3()
+    why = SP.check(am3)
+    if why:
+        return {"records_written": 0, "reason": why}
     OUT.mkdir(parents=True, exist_ok=True)
     c = L.ctx()
     dates = list(c["bp"].dates)
@@ -327,7 +368,21 @@ def _emit() -> dict:
     members = [int(a) for a in ros["members"] if row_of[a] >= 0 and np.isfinite(bp.close[row_of[a], i])]
     if not members:
         return {"origin": origin, "records_written": 0, "reason": "EMPTY_ROSTER: no member has an exchange close at the origin"}
+    pop = None
+    if am3 is not None:                                         # amendment 3: the training issuance rule (roster AND eligible; select then filter; no refill)
+        pop = SP.issued_population(c, i, ros["members"])
+        assert pop["roster_with_close"] == members, "population: roster-with-close disagrees with the registered roster"
+        members = pop["issued"]
+        if not members:
+            return {"origin": origin, "records_written": 0, "reason": "EMPTY_ROSTER: no roster member is eligible at the origin"}
+    why = announcement_view_check()
+    if why:
+        return {"origin": origin, "records_written": 0, "reason": why}
+    import ann_legacy_view as AV
+    view_before = AV.provenance()
     work = build_features(origin, members)
+    if AV.provenance() != view_before:                          # the view changed while the features were built (review C2, advisory 3)
+        return {"origin": origin, "records_written": 0, "reason": "ANNOUNCEMENT_VIEW_STALE: the announcement view changed during the feature build; nothing issued"}
     br = SL.live_breadth(c, i)                                  # amendment 2: the registered as-of breadth for the live origin (A1's table ends 2026-10-19)
     SL.set_live_breadth(work, origin, br["value"])
     # refit rule (registration): fit at the first emit, then reuse until REFIT_EVERY counted origins have been issued since that fit
@@ -395,6 +450,9 @@ def _emit() -> dict:
     inputs = {"panel_last_session": origin, "frozen_id_map": idm, "asof_breadth": br,
               "input_gate": {"status": gr["status"], "receipt_sha256": gsha, "warnings": sorted({w["check"] for w in gr["warnings"]}), "live_feature_sha256": gr["live_feature_sha256"],
                              "live_design_sha256": gr["live_design_sha256"], "gate_code_sha256": gr.get("gate_code_sha256"), "flagged_rows": SL.flagged_rows(gr)},
+              "population": ({"amendment_sha256": am3["sha256"], "rule": pop["rule"], "roster": pop["roster"], "roster_with_close": len(pop["roster_with_close"]),
+                              "issued": len(pop["issued"]), "excluded": pop["excluded"]} if pop is not None else None),
+              "announcement_view": view_before,
               "emit_file_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), "insider_feed": insider_feed_status(), "sector_table": {"path": "backend/data/nifty500.csv", "sha256": st_sha}, "exchange_file": xf.name, "exchange_sha256": hashlib.sha256(xf.read_bytes()).hexdigest(),
               "exchange_file_mtime_utc": dt.datetime.fromtimestamp(xf.stat().st_mtime, dt.timezone.utc).isoformat(timespec="seconds")}
     led.append({"kind": "ISSUE_COMPLETE", "origin": origin, "issue_id": issue_id, "records": int(len(a_live)), "grade": grade, "model_sha256": h, "amendment_sha256": am["sha256"],
@@ -431,6 +489,17 @@ def _score() -> dict:
     return {"scored": n}
 
 
+def counts(issue_complete: dict, am2: dict | None, am3: dict | None, governed: bool) -> bool:
+    """the breadth-amendment rule (gate QUALIFIED under the pinned gate) and, for an ISSUE_COMPLETE after the population amendment's note in the chain
+    (governed), the population rule."""
+    import stack_live_inputs as SL
+    if not SL.qualified(issue_complete, am2):
+        return False
+    if am3 is None or not governed:
+        return True
+    return ((issue_complete.get("inputs") or {}).get("population") or {}).get("amendment_sha256") == am3["sha256"]
+
+
 def status() -> dict:
     p, o = OUT / "predictions.ndjson", OUT / "outcomes.ndjson"
     recs = [json.loads(l)["body"] for l in p.read_text().splitlines() if l.strip()] if p.exists() else []
@@ -443,20 +512,29 @@ def status() -> dict:
     pro = [r for r in comp if r["grade"] == "PROSPECTIVE"]
     import stack_live_inputs as SL
     am_ = amendment2() if AMEND2.exists() else None
-    qual = lambda r: SL.qualified(r, am_)   # noqa: E731
+    am3_ = amendment3()
+    import stack_population as SP
+    pos = SP.governed_after(recs, am3_)
+    idx = {id(r): k for k, r in enumerate(recs)}
+    qual = lambda r: counts(r, am_, am3_, pos is not None and idx[id(r)] > pos)   # noqa: E731
+    excl = lambda r: SL.qualified(r, am_) and not qual(r)                       # noqa: E731
     return {"origins": [{"origin": k[0], "grade": k[1], "records": v} for k, v in sorted(by.items())],
             "complete_issues": [{"origin": r["origin"], "grade": r["grade"], "records": r["records"], "input_gate": (r.get("inputs") or {}).get("input_gate", {}).get("status", "NONE (before amendment 2)")} for r in comp],
             "abandoned_issues": sum(1 for r in recs if r.get("kind") == "ISSUE_ABANDONED"),
             "classification": {k: v for n in recs if n.get("kind") == "AMENDMENT_NOTE" for k, v in n["classification"].items()},
             "counted_origins": len({r["origin"] for r in pro if qual(r)}),
-            "counting_rule": "amendment 2: an origin counts for the primary evaluation only with a PROSPECTIVE complete issue whose input gate QUALIFIED",
-            "prospective_issued_before_amendment_2": sorted({r["origin"] for r in pro if not qual(r)}),
+            "counting_rule": "amendment 2: an origin counts for the primary evaluation only with a PROSPECTIVE complete issue whose input gate QUALIFIED; "
+                             "amendment 3: an issue after its AMENDMENT_NOTE in the chain counts only when issued under its population rule",
+            "population_rule": {"amendment_3": am3_["sha256"] if am3_ else "NOT_RECORDED (roster with a close, amendment 2)",
+                                "issues": {r["origin"]: ((r.get("inputs") or {}).get("population") or {}).get("issued", "roster with close") for r in comp}},
+            "prospective_issued_before_amendment_2": sorted({r["origin"] for r in pro if not SL.qualified(r, am_)}),
+            "prospective_not_counted_population_rule": sorted({r["origin"] for r in pro if excl(r)}),
             "prospective_issued_all": len({r["origin"] for r in pro}), "needed": 156, "outcomes_recorded": outs,
             "evaluation": "once, after 156 counted origins have matured; not before 2029-11-26; no IC or outcome is shown before then"}
 
 
 if __name__ == "__main__":
     cmd = sys.argv[1]
-    out = {"register": register, "amend": amend, "amend2": amend2, "emit": emit, "score": score, "status": status}[cmd]()
+    out = {"register": register, "amend": amend, "amend2": amend2, "amend3": amend3, "emit": emit, "score": score, "status": status}[cmd]()
     if out is not None:
         print(json.dumps(out, default=str))

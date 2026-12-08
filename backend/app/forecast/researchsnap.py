@@ -30,7 +30,9 @@ STALE_AFTER_DAYS = 8
 
 def latest(root: Path) -> Path | None:
     try:
-        cands = sorted((d for d in Path(root).iterdir() if d.is_dir() and not d.name.startswith("_") and (d / "manifest.json").exists()), key=lambda d: d.name)
+        # a superseded (defective) snapshot stays in research history but is never served as the current one (release 9 Dec 2026)
+        cands = sorted((d for d in Path(root).iterdir() if d.is_dir() and not d.name.startswith("_") and (d / "manifest.json").exists()
+                        and not (d / "SUPERSEDED.json").exists()), key=lambda d: d.name)
     except OSError:
         return None
     return cands[-1] if cands else None

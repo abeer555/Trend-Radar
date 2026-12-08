@@ -149,3 +149,14 @@ def test_an_etf_never_gets_a_corrected_candidate_and_a_corrupt_addon_is_omitted(
     addon(d, corrupt=True)
     b = RSN.block(tmp_path, "GOODCO.NS")
     assert b["state"] == "AVAILABLE" and b["corrected_candidate"] is None
+
+
+
+def test_latest_skips_work_dry_run_and_superseded_snapshots(tmp_path):
+    """release 9 Dec 2026: a superseded snapshot (e.g. built on a stale input) stays on disk but is never the served one."""
+    for name in ("2026-12-04__20261208T063819Z", "2026-12-08__20261208T135554Z", "_dryrun-panel-ends-2026-11-20__20261201T205430Z", "_work"):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "manifest.json").write_text("{}")
+    assert RSN.latest(tmp_path).name == "2026-12-08__20261208T135554Z"
+    (tmp_path / "2026-12-08__20261208T135554Z" / "SUPERSEDED.json").write_text('{"reason": "stale announcement view"}')
+    assert RSN.latest(tmp_path).name == "2026-12-04__20261208T063819Z"

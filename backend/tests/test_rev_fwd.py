@@ -18,7 +18,27 @@ EXPECTED = ["registration hash verifies", "Friday before the next open -> PROSPE
             "scores are within-origin percentile means in (0, 1]; higher revision -> higher score", "same origin refused", "midweek -> PILOT",
             "written after Monday 09:15 -> LATE", "stale panel refused", "missing exchange file refused", "concurrent run refused",
             "nothing scored before the exit file is held", "nothing scored before the exit's Bc file is held (RANGE_IV_v1 scorer amendment 1)", "matured scoring covers SCORED names only (UNSCORED never scored)", "status counts only",
-            "hash chains verify"]
+            "hash chains verify",
+            "amendment 1 verifies, links to the registration and pins rev_coverage.py",
+            "structural absence: uncovered names are OK_NO_ESTIMATES / OK_THIN, never retried, issue QUALIFIED with fixed denominators",
+            "random failure, recovery after one bounded retry: QUALIFIED, the recovered names scored",
+            "concentrated sector failure persisting through both retries -> COVERAGE_INSUFFICIENT, nothing written, FAILED receipt kept",
+            "the refused origin issues once the provider recovers (the weekly chain retries it)",
+            "stale responses (fetched before the origin close) are refetched, never used",
+            "total provider failure -> refused, nothing written, no in-run retries during an outage; failures never counted as absent estimates",
+            "an empty response for a previously covered name is SUSPECT_EMPTY (an acquisition failure, retried), not a structural absence",
+            "provider rate limit stops the acquisition at once (no bypass, no retry inside the run), nothing written",
+            "counting: the issue before the amendment counts as issued; amended QUALIFIED issues count; an issue written after it without a coverage receipt does not",
+            "coverage code changed after the amendment -> refused COVERAGE_CODE_CHANGED, nothing written",
+            "amendment 1 cannot be rewritten",
+            "amendment 1 is anchored: one hash-chained AMENDMENT_NOTE classifying the earlier issues, no record changed",
+            "a name that had >= 3 analysts and now shows fewer is SUSPECT_DROP: retried, unscored, counted against acquisition",
+            "no retry wait starts inside the deadline margin",
+            "a failed response is never scored from an old file on disk",
+            "amendment 1 file deleted after its note -> AMENDMENT_FILE_MISSING, nothing written",
+            "hash chain verifies after the amendment scenarios",
+            "REV: re-recording after deleting the file is refused (AMENDMENT_ALREADY_ANCHORED); counting unchanged",
+            "REV: a duplicate note makes emit and status refuse (AMENDMENT_NOTE_DUPLICATE), nothing written"]
 
 
 @pytest.fixture(scope="module")

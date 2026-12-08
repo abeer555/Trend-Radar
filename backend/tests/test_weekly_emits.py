@@ -206,3 +206,21 @@ def test_breadth_amendment_refusals_are_classified_retryable_or_permanent():
     assert not W.retryable(step("REFUSED", "AMENDMENT_REQUIRED: STACK_FWD_v1 amendment 2 (live as-of breadth + input gate) is not recorded; nothing issued (fail closed)"))
     for line in ("AssertionError: amendment 2 parent", "AssertionError: amendment hash", "AssertionError: registration hash", "SystemExit: IDENTITY_UNRESOLVED: x"):
         assert W.permanent_error(step("ERROR", tail=["Traceback", line])) and not W.retryable(step("ERROR", tail=["Traceback", line]))
+
+
+def test_release_20261209_refusals_are_classified_retryable_or_permanent():
+    """9 Dec 2026: a stale announcement view and an insufficient analyst coverage may clear on a later round (retried, bounded by the chain's rounds and
+    deadline); a changed pinned population or coverage module, or a broken amendment chain, never clears."""
+    def step(cls, reason=None, tail=None):
+        return {"class": cls, "reason": reason, "stderr_tail": tail or []}
+    assert W.retryable(step("REFUSED", "ANNOUNCEMENT_VIEW_STALE: the per-symbol announcement view (2026-11-19) lags the synced store (2026-12-11)"))
+    assert W.retryable(step("REFUSED", "COVERAGE_INSUFFICIENT: acquisition 0.800 (min 0.95), scorable 0.750 (min 0.8); classes {FETCH_ERROR: 8}; nothing issued"))
+    assert not W.retryable(step("REFUSED", "POPULATION_CODE_CHANGED: stack_population.py differs from the file the eligibility amendment pinned; nothing issued"))
+    assert not W.retryable(step("REFUSED", "COVERAGE_CODE_CHANGED: rev_coverage.py differs from the file REV_FWD_v1 amendment 1 pinned; nothing issued"))
+    for line in ("AssertionError: amendment 3 parent", "AssertionError: amendment 3 hash", "AssertionError: amendment 1 hash", "AssertionError: amendment 1 parent",
+                 "AssertionError: population: roster-with-close disagrees with the registered roster",
+                 "AssertionError: eligibility explanation disagrees with the eligibility mask",
+                 "SystemExit: AMENDMENT_NOTE_DUPLICATE: the journal holds 2 notes for amendment 3; nothing issued",
+                 "SystemExit: AMENDMENT_ALREADY_ANCHORED: the journal already holds a note for amendment 3; never re-recorded",
+                 "SystemExit: AMENDMENT_FILE_MISSING: x", "SystemExit: AMENDMENT_NOT_ANCHORED: x"):
+        assert W.permanent_error(step("ERROR", tail=["Traceback", line])) and not W.retryable(step("ERROR", tail=["Traceback", line]))
