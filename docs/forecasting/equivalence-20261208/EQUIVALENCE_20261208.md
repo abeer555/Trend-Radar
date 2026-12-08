@@ -405,3 +405,17 @@ Filled as the evidence lands:
 - the latest qualified snapshot
 - final verification
 - preservation
+
+
+## 13. Decisions that need the owner
+
+1. **STACK_FWD live population.** The registered live roster admits names that the historical issuance excluded by its eligibility rule (9 of 239 on 4 Dec: five with an unadjusted split or bonus inside the 253-session window, one unconfirmed −36% move, three young listings).
+   - Their momentum features are distorted or missing at serving time.
+   - Requiring eligibility live would be a method change: a new amendment or a v3.
+   - Until then the rows are issued as registered, flagged per issue, and covered by sensitivity S2.
+2. **REV_FWD_v1 coverage floor.** A partly failed analyst snapshot still completes and counts (4 Dec: 206 scored / 33 unscored). A minimum-coverage refusal would be an amendment to a registered study. Recommended, not made.
+3. **ORDERS family (STACK v1/v2).** It reads a fixed research file (last event 2026-11-02), so live rows read "no event". This is immaterial (about 0.1% non-zero in training) and recorded as a gate warning. Fixing it would be a method change.
+4. **Special-session files.** 19 special or weekend sessions are not held as files, so the panel chain omits their returns. Acquiring them would change registered features (the CLOCKFIX class); research use only.
+5. **Public push** of the local commits: the fork is public; private data is never pushed.
+6. **Off-device backup destination:** still BLOCKED, as no external volume is attached.
+7. **A V4 or V5 prospective record:** not recommended (post-hoc; not distinguishable from 12-1 momentum).
