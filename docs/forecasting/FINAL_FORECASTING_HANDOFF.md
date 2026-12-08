@@ -627,6 +627,26 @@ Evidence: `private-data/research/confirm-repair-20261123/` (scripts, outputs, re
 - (j) Owner: the departed-issuer EARNINGS acquisition (~25.9k documents).
 - (k) Owner: off-device backup, public push, the 2027 holiday master (not yet published by the exchange).
 
+**Checkpoint 8–9 Dec 2026 (equivalence directive; receipt `equivalence-20261208/EQUIVALENCE_20261208.md`).** Queue items (i) and (j) are done; the owner authorised both in the directive.
+
+**(i) Breadth defect:**
+- Fixed through STACK_FWD v1 amendment 2 (`0f1d2e27…`) and v2 amendment 1 (`b7d94c32…`): live as-of breadth plus a pinned model-input gate.
+- The 4 Dec issues are kept unchanged as PROSPECTIVE_DEFECTIVE_INPUT, outside the primary population. 0 origins are counted so far.
+
+**(j) EARNINGS acquisition:**
+- 22,198 documents answered, 21,041 usable.
+- Departed-issuer EARNINGS coverage went from 0% to 84%, and EARNINGS-only membership AUC from 0.957 to 0.620.
+- V5 = V4 + the rehabilitated EARNINGS family (amendment `77802c7f…`, fixed before the fit) is **NOT_SUPPORTED**: V5 − V4 is −0.0067 [−0.0131, +0.0003] for STACK and −0.0019 [−0.0079, +0.0036] for C.
+- So A1's EARNINGS contribution reads as survivorship. V4 stays the exploratory reference.
+
+**Latest snapshot:** `2026-12-08__20261208T135554Z`, gate QUALIFIED, breadth 0.508.
+
+**Verification:** backend 4,465 of 4,465; frontend 33 of 33 gates. Local backup `20261208T192400Z` restore-tested.
+
+**Queue:**
+- (l) Verify the first natural run under the amendments: Fri 11 Dec 18:30 IST.
+- (m) Owner decisions in receipt §13: the live-population eligibility rule, the REV coverage floor, ORDERS, special-session files, public push, off-device backup.
+
 ## 26. Addendum, 24 Nov 2026 (owner implementation mandate: audit findings I01–I16)
 
 The full receipt is `docs/forecasting/final-plan/IMPLEMENTATION_RECEIPT_20261124.md`. It covers dispositions, the fixture map, the end-to-end proof, the final gates and the verdict.

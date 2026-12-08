@@ -300,12 +300,36 @@ v2 is similar, slightly more sensitive: 0.82–0.95 over q25–q99.
 - Separate store `nse-results-docs-rehab-20261208/` with a manifest and sha256 per document.
 - The original collector's conduct: honest User-Agent, ≥1.5 s apart, stop on 401/403/429 or a non-document response.
 - Self-stops at Thu 10 Dec 18:00 IST, a day before the Friday refresh.
-- Results: §6a, filled when it ends.
+- Results: §6a.
 
 **Sector and identity:**
 - No dated sector classification is held: the 25 Nov search found 13 archived captures, none for 2021–23.
 - So no sector family is rebuilt. The sector-free V4 alternative is preserved instead of a disguised present-day proxy.
 - The six ambiguous-symbol issuers (561 rows) stay excluded from alias joins.
+
+### 6a. Acquisition results (8 Dec 2026, 11:15–23:44 IST)
+
+**Fetch** (`fetch-20261208T054934Z.log`; 44,696 s):
+- The whole queue was answered: 22,198 of 22,198 documents, including the 72 pilot documents.
+- 21,452 retrieved (96.6%), 725 absent at the exchange's address, 21 empty responses.
+- Never stopped: no 401, 403 or 429 and no non-document response. Pace about 29 documents a minute, ≥1.5 s apart.
+- The routine evening earnings sync of `refresh_all.py` (§11) ran against the exchange at the same time for about 27 minutes. Both finished without a refusal, and they write to separate stores.
+- Store `nse-results-docs-rehab-20261208/`, 142 MB. The original stores were not modified.
+
+**Parse and coverage** (`evaluate --all` → `evaluate-all.json` `2f0cccfe…`; outcome-blind; the store's own parser):
+
+| Group | Retrieved | Usable | Absent | Empty |
+|---|---|---|---|---|
+| Departed issuers | 10,272 | 10,023 | 330 | 17 |
+| Today's members | 11,180 | 11,018 | 395 | 4 |
+| **All** | **21,452** | **21,041 (98.1% of retrieved)** | 725 | 21 |
+
+- **Parser flags** (kept missing, never guessed): AMBIGUOUS_TAX 1,070, COLUMN_BY_CONVENTION 342, IMPLAUSIBLE 230, NO_QUARTER_COLUMN 109, DOCUMENT_UNPARSEABLE 72, CUMULATIVE_FILING 1.
+- **Identity checks:** the period matches the listing for 21,452 of 21,452 documents; the listing identity was found in the document text for 20,640.
+- **Records** `records-rehab.json.gz` `b012d53d…` were installed through A1R's existing hook (`a1r-20261208/earnings-departed-records.json.gz`) and joined exactly as A1R2 joins every family (`a1r_features.py --tag r3`). The frozen r2 inputs were not rebuilt. The non-earnings families reproduce exactly in r3.
+- **EARNINGS coverage on the 407-origin rows:**
+  - Departed issuers: 0% before, **84.1%** after.
+  - Today's members: 92.1%.
 
 ## 7. Requalification classification of prior results (Part VII §17)
 
@@ -322,7 +346,7 @@ The other findings of this run do not change any recorded number:
 | A1R attribution 2×2 (`98af9ec9…`) | UNAFFECTED; interpretation narrowed (indicator channel only) | report errata of 8 Dec |
 | V4 post-hoc (`d3484c92…`) | REPRODUCED independently (Reviewer B); POST_HOC, EXPLORATORY; "least membership-dependent, not shown better" | §8 |
 | FUTILE families (TRADE_STRUCTURE, RECENCY_C, FUND_PIT, CPEER, SLB, ATTN, SHP, OPT ranking, BR1 combinations, CLOCKFIX/POINT_COMBO bounds) | UNAFFECTED | none used the live breadth path |
-| Earnings-based studies (v11, v15, replay v18 earnings, A1 EARNINGS family) | REQUIRES SOURCE-COVERAGE QUALIFICATION | the consolidated-first gap (12,674 earliest-public standalone filings never fetched) and the departed-issuer gap (98.7% missing) make their earnings availability timing- and survivor-shaped; the earlier CONFIRMED_DEFECT (material mainly 2019) is widened; addressed by §9 |
+| Earnings-based studies (v11, v15, replay v18 earnings, A1 EARNINGS family) | REQUIRES SOURCE-COVERAGE QUALIFICATION | the consolidated-first gap (12,674 earliest-public standalone filings never fetched) and the departed-issuer gap (98.7% missing) make their earnings availability timing- and survivor-shaped; the earlier CONFIRMED_DEFECT (material mainly 2019) is widened. Both gaps are now filled in a separate store (§6a: departed coverage 0% → 84%). With balanced coverage the family adds nothing to V4 (§11a, V5 NOT_SUPPORTED), so A1's EARNINGS contribution is best read as a survivorship artefact |
 | STACK_FWD v1/v2 2026-12-04 prospective records | DEFECTIVE INPUT; kept unchanged, PROSPECTIVE_DEFECTIVE_INPUT, outside the primary population (amendments) | §1 |
 | v1 2026-11-20 LATE records and the November 20 "parity" replay | REPRODUCTION ≠ COUNTED: the replay reproduced LATE records built with the same defect; never counted | §1 |
 | Research snapshots of 1 Dec and the first 4 Dec build | DEFECTIVE (breadth 0); kept, superseded, not served | already marked 8 Dec |
@@ -395,17 +419,152 @@ The combined six-file set passes 197/197; it failed 4/4 before.
 
 **Natural-run evidence:** none yet. The next natural run is Fri 11 Dec 18:30 IST.
 
-## 10–12. Pending sections
+## 10. Protected reserve and newer origins (Part VII s19)
 
-Filled as the evidence lands:
-- V4 methodology re-review (Reviewer B)
-- operations review (Reviewer E)
-- earnings acquisition results
-- corrected-information decision
-- the latest qualified snapshot
-- final verification
-- preservation
+**2026-11-02 reserve:**
+- It holds 239 of 239 matured rows and is still `RESERVED_UNEXPOSED` (`label-extension-20261202/receipt.json`).
+- The label file was last accessed at 04:48 IST on 8 Dec, before this session began at 10:48 IST.
+- No tool run today references `label-extension-20261202`.
+- No statistic was computed on it.
 
+**Newer origins:** the roles of 2026-11-09 (exit 2026-12-09), 2026-11-16, 2026-11-23, 2026-11-30 and every later origin are fixed **before** any of them matures:
+- **RESERVED_UNEXPOSED** for research. They may be used only by a future pre-registered batch, after full maturity plus one session of embargo, and never to select and then confirm the same model.
+- A single weekly origin is never read as evidence of general skill (IC standard error about 0.065).
+- The prospective studies' own counted origins are scored only by their registered scorers.
+- They can still be used **as inputs** for current forecasts. Their unmatured targets are never read.
+- The 407-origin benchmark is not rewritten. Extensions stay versioned (LIQ250_EXT_20261202).
+
+## 11. Corrected-information experiment (deliverable 9) and latest snapshot (deliverable 10)
+
+### 11a. V5: the rehabilitated EARNINGS family (POST_HOC, EXPLORATORY_HISTORICAL)
+
+**Protocol.** A1R_ATTRIBUTION amendment 2 `77802c7f…` (parent `d3484c92…`) was recorded at 18:17:02 UTC. It hashes the r3 inputs, the acquisition receipts and five code files. The V5 fit started one second later (18:17:03 UTC), and no V5 statistic existed before it.
+- V5 = V4 families (PRICE, VOL, DELIVERY, ANNOUNCEMENTS, INSIDER, CONTEXT) + the rehabilitated EARNINGS family.
+- No SECTOR family and no missing indicators.
+- Fitted by the unchanged STACK and C code on the same rows, labels and refit schedule.
+- No hyperparameter was searched.
+
+**Decision rule, fixed before the fit:** ADDS_RANKING_INFORMATION only if, for both STACK and C, the 95% block-bootstrap lower bound of V5 − V4 is above 0 **and** the EARNINGS-only membership AUC is at most 0.85.
+
+**Results.** 407 exposed origins. Baselines reproduce `results_v4.json` exactly: V0 STACK 0.0518, V4 STACK 0.0634, V4 C 0.0599.
+
+| Quantity | STACK | C |
+|---|---|---|
+| IC, V5 | 0.0567 [0.0267, 0.0855] | 0.0580 [0.0269, 0.0895] |
+| IC, V4 (reference) | 0.0634 [0.0317, 0.0921] | 0.0599 [0.0279, 0.0928] |
+| **V5 − V4** | **−0.0067 [−0.0131, +0.0003]** | **−0.0019 [−0.0079, +0.0036]** |
+| Within-membership V5 − V4 | −0.0075 [−0.0140, −0.0006] | −0.0027 [−0.0089, +0.0028] |
+| V5 − V0 | +0.0049 [−0.0119, +0.0140] | −0.0039 [−0.0187, +0.0070] |
+| V5 − 12-1 momentum | +0.0254 [−0.0105, +0.0617] | +0.0267 [−0.0071, +0.0610] |
+
+**Membership leakage** (AUC for predicting today's store membership, trained ≤2020 and tested 2022 onwards):
+
+| Inputs | AUC |
+|---|---|
+| EARNINGS only | **0.620** (A1R2 before rehabilitation: 0.957) |
+| PRICE only | 0.822 |
+| V4 inputs | 0.837 |
+| V5 inputs | 0.846 |
+
+**Decision: NOT_SUPPORTED.** The leakage condition now passes: the acquisition closed the EARNINGS survivorship channel, which predicts membership less well than past prices. But neither V5 − V4 lower bound is above 0. Both point estimates are negative, and STACK is significantly worse within membership.
+
+**Reading.**
+- With a survivor-balanced earnings source, the as-filed earnings family adds no ranking information to V4. It mildly hurts the tree-heavy STACK.
+- This is consistent with the A1 EARNINGS contribution having been carried by its missingness (survivorship), not by its content.
+- V4 remains the exploratory reference: least membership-dependent, not shown better than 12-1 momentum.
+- Nothing is registered or promoted. The as-filed earnings content itself was already FUTILE in v11 and v15.
+
+Files: `a1r-attribution-20261208/{protocol-amendment-2.json, v5_fit_receipt.json, predictions_v5.csv.gz (b4c385d3…), results_v5.json, v5-chain.log}`.
+
+### 11b. Latest qualified research snapshot (cutoff Tue 8 Dec 2026)
+
+Chain `latest_snapshot_20261208.py 2026-12-08`, 18:45–19:31 IST (log `breadth-incident-20261208/latest-snapshot-2026-12-08.json`). It wrote no registered journal record.
+
+**Steps:**
+1. Exchange files for 8 Dec: CM and Bc fetched (F&O not yet published; not an input).
+2. MTO, announcements and earnings synced. The journal, history and price steps were skipped.
+3. History generation `2026-12-08__20261208T134326Z-5baiiozt` qualified on the first attempt. The guard is unchanged.
+4. Gated research snapshot **`2026-12-08__20261208T135554Z`**. The model-input gate QUALIFIED both STACK_frozen and STACK_refit with no hard failure. Live as-of breadth is 0.5083 (4 Dec: 0.5021).
+5. A1R2 live rows built under tag r2b; the earlier live files are archived (`live-archive-20261208T140004Z`); the V4 add-on was written.
+
+**Gate warnings** (recorded, not refusing):
+- 4 live rows outside training support.
+- COVERAGE_SHIFT on `res_ret2`: live coverage 0.19 against 0.39.
+- HISTORICAL_DRIFT existence-only on EARNINGS (7,281 cells, 0.50%), ANNOUNCEMENTS, INSIDER and ORDERS, with zero value differences.
+- Known stale INSIDER and ORDERS sources.
+- 9 rows ineligible under the training rule.
+
+**Defect in step 6, fixed:**
+- The comparison selected `_dryrun-panel-ends-2026-11-20…` as the previous snapshot, because `_` sorts after digits, and failed (rc 1).
+- Selection now admits only dated folders, and the comparison was re-run against `2026-12-04__20261208T063819Z` (rc 0).
+- Recorded in the chain log under `compare_defect`.
+
+**Change from the gated 4 Dec snapshot** (`compare_vs_2026-12-04__20261208T063819Z.json`):
+- **Population:** 239 → 240 (235 common). Entered: TATAELXSI, TATSILV, UNITDSPR, VAML, VOLTAS. Left: CARTRADE, FINCABLES, MOREPENLAB, PWL. Support changes: 0.
+- **Models:** STACK_frozen identical (`1ba5b2d9…`). STACK_refit and C_refit differ, with identical matured labels (182,142 rows) and the same alpha. The routine earnings sync added past-dated records, so EARNINGS existence cells against the frozen features rose from 5,666 to 7,281, with no value changed. The refits therefore mix new information with a slightly fuller earnings history.
+- **Rank agreement on common ranked names:**
+
+| Ranking | Rank agreement |
+|---|---|
+| STACK_frozen | 0.943 |
+| STACK_refit | 0.816 |
+| C_refit | 0.794 |
+| 12-1 momentum | 0.987 |
+| Displayed consensus | 0.865 |
+
+- Top-20 consensus overlap: 13 of 20.
+- STACK_frozen's 0.94 is the pure new-information effect: four sessions of prices, filings and context.
+- The snapshot is research-only: not registered, not counted, entry next open.
+
+
+## 12. Verification and preservation (deliverable 12)
+
+### Backend certifying run on the final tree
+
+**Run 1: FAILED (1 of 4,465), caused by the run itself.**
+- `--output` pointed inside the repository (`docs/…/verification/backend-final`).
+- `test_release_candidate_p21::test_real_worktree_candidate_is_secret_free…` scans the real worktree while the run is in progress. It flagged the run's own `backend-execution-plan.json`, whose parametrised test ids carry the suites' deliberately fake secrets.
+- Every other test passed: 4,464 executed with 0 errors, `source_unchanged: true`.
+- The attempt is kept, not deleted, at `breadth-incident-20261208/verification/backend-final-attempt1-self-detected/`.
+
+**Run 2, output outside the repository: 4,465 of 4,465 passed.**
+- 0 failed, 0 errors, 0 skipped; 179 modules in 4 isolated groups; `source_unchanged: true`.
+- The counts-only receipt is at `verification/backend-final/backend-completeness.json`. The full evidence is in the private store (`…/backend-final-attempt2/`).
+
+No source file under `backend/app`, `backend/tests` or the verification tools changed during either run. This receipt and one research tool (`latest_snapshot_20261208.py`, the comparison fix of §11b) were edited outside those runs.
+
+### Frontend
+
+33 of 33 gates pass (unified browser 72/72, unit 226), with the source unchanged (`verification/frontend-final/`, commit `004f021`). No frontend source has changed since. The only frontend differences are the Next.js-generated `next-env.d.ts` and `tsconfig.tsbuildinfo`, which are not committed.
+
+### Preservation
+
+- **Registered journals:**
+  - `stack-fwd/predictions.ndjson`: 482 lines, ending with the amendment 2 AMENDMENT_NOTE.
+  - `stack-fwd-v2/predictions.ndjson`: 241 lines, ending with the amendment 1 AMENDMENT_NOTE.
+  - `status` for both: 0 counted origins, 0 outcomes recorded, 0 abandoned issues.
+  - The 2026-12-04 issue is classified PROSPECTIVE_DEFECTIVE_INPUT. No earlier record was rewritten, and nothing was backdated.
+- **Issued 4 Dec working copy:** `issued-20261204-work/SHA256SUMS`, 14 of 14 files OK.
+- **Pinned files**, unchanged since the amendments:
+
+| File | sha256 prefix |
+|---|---|
+| `model_input_gate.py` | `4e3be8e4…` |
+| `stack_live_inputs.py` | `5606efbf…` |
+| `breadth_reference.py` | `a107e228…` |
+
+- **2026-11-02 reserve:** the label file was last accessed 04:48 IST on 8 Dec, before this session. It is still RESERVED_UNEXPOSED.
+- **Local backup:** `backups/private-store/20261208T192400Z`, 124,334 files, 0 bad. `verify` is OK, and `restore-test` restores every artifact family (`all_ok: true`, no missing family).
+- **Off-device backup:** BLOCKED, as no external volume is attached.
+- **Disk:** 82 GiB free.
+- **Commits:** local only, never pushed.
+
+### Not yet observed
+
+The first natural run under the amendments is Fri 11 Dec 2026 at 18:30 IST. No claim is made about it until it has run. Verify it from:
+- `scheduled-refresh-log.ndjson`;
+- both journals;
+- `stack-fwd*/input-gate-receipts.ndjson`.
 
 ## 13. Decisions that need the owner
 
@@ -418,4 +577,4 @@ Filled as the evidence lands:
 4. **Special-session files.** 19 special or weekend sessions are not held as files, so the panel chain omits their returns. Acquiring them would change registered features (the CLOCKFIX class); research use only.
 5. **Public push** of the local commits: the fork is public; private data is never pushed.
 6. **Off-device backup destination:** still BLOCKED, as no external volume is attached.
-7. **A V4 or V5 prospective record:** not recommended (post-hoc; not distinguishable from 12-1 momentum).
+7. **A V4 or V5 prospective record:** not recommended. Both are post-hoc and not distinguishable from 12-1 momentum, and V5 is NOT_SUPPORTED (§11a).

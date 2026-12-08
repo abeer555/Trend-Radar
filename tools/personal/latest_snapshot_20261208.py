@@ -49,7 +49,8 @@ def main() -> int:
     session = sys.argv[1]
     d = dt.date.fromisoformat(session)
     snaps = RES / "research-snapshots"
-    prev = sorted(p for p in snaps.iterdir() if p.is_dir() and (p / "manifest.json").exists() and not (p / "SUPERSEDED.json").exists())[-1]
+    # served snapshots only: '<cutoff>__<ts>' (a leading '_' marks dry runs/work dirs, and '_' sorts after digits)
+    prev = sorted(p for p in snaps.iterdir() if p.is_dir() and p.name[:1].isdigit() and (p / "manifest.json").exists() and not (p / "SUPERSEDED.json").exists())[-1]
     LOG["started_ist"] = dt.datetime.now(IST).isoformat(timespec="minutes")
     LOG["previous_snapshot"] = prev.name
     # 1. exchange files (retry while not yet published, until 23:30 IST)
