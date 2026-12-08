@@ -194,3 +194,44 @@ def test_interrupted_preservation_restarts_cleanly(view, monkeypatch):
     (partial / "AAA.json.gz").write_bytes(b"half")
     AV.materialize()
     assert not partial.exists() and (orig / "SHA256SUMS").exists() and AV.check() is None
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("FV SPLT FRM RS 10 TO RS 2", [("SPLIT", 5.0)]),
+    ("FVSPLT FRM RS 2 TO RE 1", [("SPLIT", 2.0)]),
+    ("FV SPLIT RS.10 TO RS.2", [("SPLIT", 5.0)]),
+    ("FACE VALUE SPLIT (SUB-DIVISION) - FROM RS 10/- PER SHARE TO RS 2/- PER SHARE", [("SPLIT", 5.0)]),
+    ("BONUS 1:1", [("BONUS", 2.0)]),
+    ("BONUS 4:1", [("BONUS", 5.0)]),
+    ("BONUS 3:10", [("BONUS", 1.3)]),
+    ("BON 1:2/SPLIT RS.10TORS.2", [("SPLIT", 5.0), ("BONUS", 1.5)]),
+    ("BONUS 1:1/SPLIT RS10 TO 2", [("SPLIT", 5.0), ("BONUS", 2.0)]),          # DEEPAKNTR 2014 (review M, finding 4)
+    ("BON 1:1/FV SPL 10 TO 2", [("SPLIT", 5.0), ("BONUS", 2.0)]),             # MINDACORP
+    ("BONUS1:1/FV SPL-RS10TORS5", [("SPLIT", 2.0), ("BONUS", 2.0)]),          # TECHM 2015
+    ("AGM/DIV-RS20/SPLDIV-RS10", []),                                          # a special dividend is never a split
+    ("DIV-FIN RS.7+SPL RS.10", []),
+    ("SPLDIV - RS 22.50 PER SH", []),
+    ("RIGHTS 2:3 @ PRM RS 40/-", [("RIGHTS", None)]),
+    ("DEMERGER", [("DEMERGER", None)]),
+    ("CAPITAL REDUCTION", [("CAPITAL_REDUCTION", None)]),
+])
+def test_purpose_parser_reads_every_held_wording_and_never_a_partial_multiplier(text, expected):
+    import price_reference_20261209 as P
+    assert sorted(P.parse_purpose(text)) == sorted(expected)
+
+
+def test_purpose_with_an_unparsable_share_leg_is_unresolved():
+    import price_reference_20261209 as P
+    assert P.parse_purpose("BONUS 1:1 / SPLIT OF FACE VALUE") == [("UNRESOLVED", None)]
+
+
+def test_ex_dates_parse_each_format_explicitly_and_never_swap_an_iso_day_and_month(tmp_path, monkeypatch):
+    import price_reference_20261209 as P
+    (tmp_path / "nse-pr").mkdir()
+    (tmp_path / "nse-pr" / "2025-12-04-bc.csv").write_text("SERIES,SYMBOL,SECURITY,RECORD_DT,BC_STRT_DT,BC_END_DT,EX_DT,ND_STRT_DT,ND_END_DT,PURPOSE\n"
+                                                            "EQ,CAMS,x,2025-12-05,,,2025-12-05,,,FV SPLT FRM RS 10 TO RS 2\n"
+                                                            "EQ,OLDCO,x,,,,05/06/2015,,,BONUS 1:1\n"
+                                                            "EQ,OLDER,x,,,,17-Mar-2022,,,BONUS 1:2\n")
+    monkeypatch.setattr(P, "RES", tmp_path)
+    ev = P.corporate_events().set_index("symbol")
+    assert ev.loc["CAMS", "ex_date"] == "2025-12-05" and ev.loc["OLDCO", "ex_date"] == "2015-06-05" and ev.loc["OLDER", "ex_date"] == "2022-03-17"

@@ -7,8 +7,9 @@ eligibility is `panelfeat.compute` on the exchange archive panel:
   253-session window; every F18 feature finite.
 
 This module re-derives those predicates WITHOUT panelfeat or bhavpanel: it reads the raw daily exchange files itself, applies the bhavpanel
-row-validity filter as written in its docstring (close, prevclose, open > 0; high >= low; qty > 0), chains close/prevclose (the exchange's own
-corporate-action re-basing) and evaluates each predicate. Inputs taken from existing code, by declaration: the panel calendar (`bp.dates`,
+row-validity filter as written in its docstring (close, prevclose, open > 0; high >= low; qty > 0), chains close/prevclose exactly as the archive
+panel does (NOTE: the held files do NOT re-base PREVCLOSE on split/bonus ex-dates; the panel's documented split-signature step is applied
+instead, as in production) and evaluates each predicate. Inputs taken from existing code, by declaration: the panel calendar (`bp.dates`,
 a documented known deviation), the identity symbol chains (`info`) and the roster (`pitroster`, independently verified at 773/773 origins).
 
 Every predicate reads sessions <= the origin only (as-of by construction; `test_eligibility_reference` poisons later sessions).

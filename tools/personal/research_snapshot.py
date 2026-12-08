@@ -341,11 +341,13 @@ def run(replay: list[str]) -> dict:
         im = isin_map(o)
         f_["isin"] = [im.get(x) for x in sym]
         f_["support_class"], fam_counts = support(fam, names, d_["X"][live], list(f_["isin"]))
-        served = f_.support_class.isin(["FULL", "PARTIAL"])
+        outside = f_.gate_flag == "FLAGGED_OUTSIDE_TRAINING_SUPPORT"          # release 9 Dec 2026: the registered STACK issues exclude them too
+        served = f_.support_class.isin(["FULL", "PARTIAL"]) & ~outside
         f_["consensus_pct_served"] = np.nan
         f_.loc[served, "consensus_pct_served"] = ((f_.loc[served, "C_refit"].rank(pct=True) + f_.loc[served, "STACK_refit"].rank(pct=True)) / 2).to_numpy()
         f_["rank_status"] = np.where(served, "RANKED", np.where(f_.support_class == "NOT_APPLICABLE", "WITHHELD_NOT_AN_EQUITY",
-                                     np.where(f_.support_class == "UNVERIFIED_INSTRUMENT", "WITHHELD_UNVERIFIED_INSTRUMENT", "WITHHELD_LOW_SUPPORT")))
+                                     np.where(f_.support_class == "UNVERIFIED_INSTRUMENT", "WITHHELD_UNVERIFIED_INSTRUMENT",
+                                              np.where(outside, "WITHHELD_OUTSIDE_TRAINING_POPULATION", "WITHHELD_LOW_SUPPORT"))))
         f_ = f_.merge(ranges(o, sym), on="symbol", how="left")
         grade = "CURRENT_RESEARCH_SNAPSHOT" if o == cutoff else "RECONSTRUCTED_REPLAY"
         entry = entry_after(created, cal) if o == cutoff else cal.planned_window(dt.date.fromisoformat(o), 20)["entry"]

@@ -160,3 +160,15 @@ def test_latest_skips_work_dry_run_and_superseded_snapshots(tmp_path):
     assert RSN.latest(tmp_path).name == "2026-12-08__20261208T135554Z"
     (tmp_path / "2026-12-08__20261208T135554Z" / "SUPERSEDED.json").write_text('{"reason": "stale announcement view"}')
     assert RSN.latest(tmp_path).name == "2026-12-04__20261208T063819Z"
+
+
+
+def test_outside_training_population_is_withheld_with_its_reason(tmp_path):
+    """release 9 Dec 2026: a name outside the training issuance population (the registered STACK issues exclude it too) is withheld, never ranked."""
+    d = make(tmp_path)
+    df = pd.read_csv(d / "snapshot_2026-12-01.csv.gz")
+    df.loc[df.symbol == "GOODCO", "rank_status"] = "WITHHELD_OUTSIDE_TRAINING_POPULATION"
+    (d / "snapshot_2026-12-01.csv.gz").write_bytes(gzip.compress(df.to_csv(index=False).encode()))
+    b = RSN.block(tmp_path, "GOODCO.NS")
+    assert b["rank_status"] == "WITHHELD_OUTSIDE_TRAINING_POPULATION" and b["rank_pct"] is None and b["disagreement_C_vs_STACK"] is None
+    assert "trained on" in b["withheld_reason"] and "registered forecasts exclude it" in b["withheld_reason"]

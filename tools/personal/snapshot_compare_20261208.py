@@ -35,10 +35,18 @@ def main() -> int:
                                            for c in ("consensus_pct_served", "STACK_frozen", "STACK_refit", "C_refit", "mom12_1") if f"{c}_old" in ranked}
     top = lambda f: set(f.dropna(subset=["consensus_pct_served"]).nlargest(20, "consensus_pct_served").symbol)   # noqa: E731
     out["top20_overlap_consensus"] = len(top(fo) & top(fn))
-    out["attribution"] = ("models and matured labels are identical, so every change comes from new market information at the later cutoff (prices, "
-                          "delivery, announcements, filings, context incl. breadth) plus the population and support changes listed"
-                          if all(out["models_same"].values()) and out["matured_labels_same"] else
-                          "model versions or the matured label set differ: changes mix new information with refitting (see models_same)")
+    src = {k: (mo["inputs"].get(k) == mn["inputs"].get(k)) for k in sorted(set(mo["inputs"]) | set(mn["inputs"])) if k != "features_sha256"}
+    out["source_vintages_same"] = src
+    same_models = all(out["models_same"].values()) and out["matured_labels_same"]
+    changed_src = sorted(k for k, v in src.items() if not v)
+    if out["cutoff_old"] == out["cutoff_new"]:
+        out["attribution"] = (f"SAME cutoff: no new market session; every change is a SOURCE-VINTAGE change ({', '.join(changed_src) or 'none recorded'})"
+                              + ("" if same_models else " mixed with refitting (see models_same)"))
+    else:
+        out["attribution"] = ("models and matured labels identical: changes come from the later cutoff's new market information"
+                              + (f" AND source-vintage changes ({', '.join(changed_src)})" if changed_src else "")
+                              + ", plus the population and support changes listed" if same_models else
+                              "model versions or the matured label set differ: changes mix new information, source vintages and refitting (see models_same)")
     (new / f"compare_vs_{old.name}.json").write_text(json.dumps(out, indent=1, default=str))
     print(json.dumps(out, indent=1, default=str))
     return 0

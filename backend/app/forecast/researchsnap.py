@@ -24,7 +24,10 @@ WITHHELD = {"WITHHELD_LOW_SUPPORT": "Rank withheld: this stock lacks the non-pri
                                     "research models use. They answer missing information with a penalty learned from stocks that later left the index, so a low "
                                     "score here would reflect missing data, not evidence about the company.",
             "WITHHELD_NOT_AN_EQUITY": "Not ranked: this security is a fund unit (ETF), not a company's shares.",
-            "WITHHELD_UNVERIFIED_INSTRUMENT": "Not ranked: the security's identity as a company share could not be verified from the exchange file."}
+            "WITHHELD_UNVERIFIED_INSTRUMENT": "Not ranked: the security's identity as a company share could not be verified from the exchange file.",
+            "WITHHELD_OUTSIDE_TRAINING_POPULATION": "Rank withheld: on this date the stock is outside the population the models were trained on (fewer "
+                                                    "than 250 of the last 253 trading sessions, or a one-day price move above 35% within the last year, "
+                                                    "usually an unadjusted share split or bonus); the registered forecasts exclude it too."}
 STALE_AFTER_DAYS = 8
 
 

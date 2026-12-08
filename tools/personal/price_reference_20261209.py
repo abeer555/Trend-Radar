@@ -45,17 +45,19 @@ SPECIAL = RES / "special-sessions-20261209"
 BC_START = "2011-11-01"          # first held corporate-action (Bc) file: before it B keeps the registered returns (NOT_COVERED)
 _U = {"TckrSymb": "symbol", "SctySrs": "series", "OpnPric": "open", "HghPric": "high", "LwPric": "low", "ClsPric": "close", "PrvsClsgPric": "prevclose", "TtlTradgVol": "qty", "ISIN": "isin"}
 _O = {"SYMBOL": "symbol", "SERIES": "series", "OPEN": "open", "HIGH": "high", "LOW": "low", "CLOSE": "close", "PREVCLOSE": "prevclose", "TOTTRDQTY": "qty", "ISIN": "isin"}
-SPLIT = re.compile(r"(?:FV\s*SPLI?T|FVSPLT|FACE\s*VALUE\s*SPLIT|SUB-?DIVISION|\bSPLIT\b)[^0-9]*?(?:FRM|FROM)?\s*(?:RS|RE)\.?\s*([\d.]+)\s*/?-?\s*(?:PER SHARE)?\s*(?:TO|-)\s*(?:RS|RE)\.?\s*([\d.]+)")
-BONUS = re.compile(r"\bBON(?:US)?\b\s*([\d]+)\s*:\s*([\d]+)")
+SPLIT = re.compile(r"(?:FV\s*SPLI?T|FVSPLT|FV\s*SPL\b|FACE\s*VALUE\s*SPLIT|SUB-?DIVISION|\bSPLIT\b)[^0-9]*?(?:FRM|FROM)?\s*-?\s*(?:RS|RE)?\.?\s*([\d.]+)\s*/?-?\s*(?:PER\s*SHARE)?\s*(?:TO|-)\s*(?:RS|RE)?\.?\s*([\d.]+)")
+SHARE_WORDS = re.compile(r"SPLI?T|FVSPLT|FV\s*SPL\b|SUB-?DIVISION|\bBON(?:US)?\b")
+BONUS = re.compile(r"\bBON(?:US)?(?=[\s\d])\s*([\d]+)\s*:\s*([\d]+)")
 OTHER = (("RIGHTS", re.compile(r"\bRIGHTS?\b")), ("DEMERGER", re.compile(r"DEMERG")), ("CAPITAL_REDUCTION", re.compile(r"CAPITAL\s*REDUC|REDUCTION OF CAPITAL")),
          ("CONSOLIDATION", re.compile(r"CONSOLIDAT")))
 
 
 def parse_purpose(p: str) -> list[tuple[str, float | None]]:
     """[(kind, multiplier)] for one PURPOSE text; SPLDIV (special dividend) is never a split."""
-    u = re.sub(r"SPL\s*DIV|SPLDIV|SPL\s*RS|SPL\s*RE|\+SPL", " DIVIDEND ", str(p).upper())
+    raw = str(p).upper()
+    u = re.sub(r"(?<!FV )(?<!FV)(SPL\s*DIV|SPLDIV|\bSPL\s*RS|\bSPL\s*RE|\+SPL)", " DIVIDEND ", raw)        # special dividends never read as splits
     out = []
-    for a, b in SPLIT.findall(u):
+    for a, b in SPLIT.findall(raw):
         a, b = float(a), float(b)
         if a > 0 and b > 0 and a != b:
             out.append(("SPLIT", a / b))
@@ -63,6 +65,12 @@ def parse_purpose(p: str) -> list[tuple[str, float | None]]:
         x, y = float(x), float(y)
         if x > 0 and y > 0:
             out.append(("BONUS", (x + y) / y))
+    # a share-change text whose legs did not all parse is UNRESOLVED (never a partial multiplier)
+    n_split = len(re.findall(r"SPLI?T|FVSPLT|FV\s*SPL\b|SUB-?DIVISION", u))
+    n_bonus = len(re.findall(r"\bBON(?:US)?(?=[\s\d:/]|$)", u))
+    got_s, got_b = sum(1 for k, _ in out if k == "SPLIT"), sum(1 for k, _ in out if k == "BONUS")
+    if (n_split and not got_s) or (n_bonus and not got_b):
+        return [("UNRESOLVED", None)]
     if not out:
         for k, rx in OTHER:
             if rx.search(u):
@@ -85,7 +93,14 @@ def corporate_events() -> pd.DataFrame:
         for s, e, p in zip(sub.SYMBOL, sub.EX_DT, sub.PURPOSE):
             rows.append((str(s).strip(), str(e).strip(), str(p).strip()))
     ev = pd.DataFrame(sorted(set(rows)), columns=["symbol", "ex_raw", "purpose"])
-    ev["ex_date"] = pd.to_datetime(ev.ex_raw, format="mixed", dayfirst=True, errors="coerce").dt.strftime("%Y-%m-%d")
+    def _ex(x: str):
+        for fmt in ("%Y-%m-%d", "%d-%b-%Y", "%d/%m/%Y", "%d-%m-%Y", "%d %b %Y"):
+            try:
+                return dt.datetime.strptime(x.strip(), fmt).date().isoformat()
+            except ValueError:
+                continue
+        return None
+    ev["ex_date"] = ev.ex_raw.map(_ex)                          # each format explicitly; never day-first on ISO dates (review M, finding 1)
     ev = ev[ev.ex_date.notna() & ev.ex_date.astype(str).str.match(r"^\d{4}-\d{2}-\d{2}$")].copy()      # an unparseable ex-date is dropped (counted in accounting.json)
     parsed = ev.purpose.map(parse_purpose)
     ev = ev.assign(parsed=parsed).explode("parsed")
@@ -149,6 +164,10 @@ def build() -> dict:
     B = np.full((N, len(panel_dates)), np.nan)
     acct, attrib, break_days = Counter(), Counter(), Counter()
     breaks = []
+    isin_owner = defaultdict(set)
+    for a_, inf in enumerate(info):
+        for x in inf.get("isins") or []:
+            isin_owner[x].add(a_)
     for a in range(len(info)):
         k_row = int(row_of[a])
         if k_row < 0:
@@ -157,8 +176,7 @@ def build() -> dict:
         cl, pv, qt, sym_at = np.full(E, np.nan), np.full(E, np.nan), np.full(E, np.nan), [None] * E
         for s in info[a]["symbols"]:
             r_ = sidx[s]
-            own = set(info[a].get("isins") or [])
-            ok_isin = np.array([(not x) or (not own) or (x in own) for x in isin[r_]], bool)    # a row whose ISIN belongs to another company never enters
+            ok_isin = np.array([(not x) or (a in isin_owner.get(x, {a})) for x in isin[r_]], bool)   # a row whose ISIN belongs to ANOTHER identity never enters
             m = np.isfinite(close[r_]) & ~np.isfinite(cl) & ok_isin
             cl[m], pv[m], qt[m] = close[r_][m], prev[r_][m], qty[r_][m]
             for j in np.where(m)[0]:
@@ -171,30 +189,36 @@ def build() -> dict:
         first, last = panel_dates[int(np.argmax(span))], panel_dates[len(span) - 1 - int(np.argmax(span[::-1]))]
         # stay on the identity's own rows: on a panel session only where the registered panel holds this identity (a reused symbol of another
         # company never enters); off-panel economic sessions (special, provider-missing) are kept inside the span
-        held = np.array([j for j in held if first <= econ[j] <= last and (not on_panel[j] or np.isfinite(bp.close[k_row, pidx[econ[j]]]))], int)
+        held = np.array([j for j in held if first <= econ[j] <= last and (not on_panel[j] or econ[j] in special or np.isfinite(bp.close[k_row, pidx[econ[j]]]))], int)
         if len(held) < 2:
             continue
         lvl = np.full(E, np.nan)
         lvl[held[0]] = 1.0
-        events = sorted({e for s in info[a]["symbols"] for e in evd.get(s, ())}, key=lambda e: (e[0], e[1], -1.0 if e[2] is None else float(e[2])))
+        events = sorted({(s,) + e for s in info[a]["symbols"] for e in evd.get(s, ())}, key=lambda e: (e[1], e[2], -1.0 if e[3] is None else float(e[3])))
         for pos, (p_, t_) in enumerate(zip(held[:-1], held[1:])):
-            mult, kinds = 1.0, []
-            for (exd, kind, mul) in events:
-                if econ[p_] < exd <= econ[t_]:
+            mult, kinds, mults = 1.0, [], []
+            for (s_ev, exd, kind, mul) in events:
+                if econ[p_] < exd <= econ[t_] and s_ev in (sym_at[t_], sym_at[p_]):      # the event of the symbol this identity traded under then
                     kinds.append(kind)
-                    if mul is not None:
-                        mult *= mul
+                    if mul is not None and kind in ("SPLIT", "BONUS") and (kind, mul) not in mults:
+                        mult *= mul                                  # a duplicated record (same kind AND multiplier in the same interval) counts once
+                    mults.append((kind, mul))
             # accounting check: the exchange's PREVCLOSE against the previous traded close (no re-basing expected)
             same = abs(pv[t_] - cl[p_]) <= 0.005 + 1e-9 * cl[p_]
             prior = qt[held[max(0, pos - 19): pos + 1]]                # the identity's previous 20 traded rows (incl. p)
             medq = float(np.median(prior)) if len(prior) >= 10 else np.nan
             raw_rel = cl[t_] / cl[p_]
+            confirmed = mult != 1.0 and abs(np.log(raw_rel) + np.log(mult)) < np.log(1.6)    # the raw price move must show the share change
             sig = (raw_rel <= 0.65 or raw_rel >= 1.6) and np.isfinite(medq) and medq > 0 and abs(np.log(qt[t_] / medq) - np.log(1.0 / raw_rel)) < np.log(1.6)
-            if any(k in ("SPLIT", "BONUS") for k in kinds):
-                rel = cl[t_] * mult / cl[p_]                          # documented share-count change: adjust by its parsed ratio
+            if any(k in ("SPLIT", "BONUS") for k in kinds) and confirmed:
+                rel = cl[t_] * mult / cl[p_]                          # documented AND price-confirmed share-count change: adjust by its parsed ratio
+                acct["SHARE_CHANGE_BC_CONFIRMED"] += 1
+            elif any(k in ("SPLIT", "BONUS", "UNRESOLVED") for k in kinds) and not sig:
+                acct["SHARE_CHANGE_BC_NOT_CONFIRMED_BY_PRICE (unadjusted)"] += 1
+                rel = cl[t_] / cl[p_] if same else cl[t_] / pv[t_]
             elif sig:
                 rel = 1.0                                             # share change inferred from traded quantity (no Bc record): no return that day
-                acct["SHARE_CHANGE_INFERRED_FROM_QUANTITY_NO_BC"] += 1
+                acct["SHARE_CHANGE_INFERRED_FROM_QUANTITY (no price-confirmed Bc record)"] += 1
             elif same:
                 rel = cl[t_] / cl[p_]
             else:
@@ -214,8 +238,9 @@ def build() -> dict:
                     breaks.append({"symbol": sym_at[t_], "session": econ[t_], "prevclose": float(pv[t_]), "previous_close": float(cl[p_])})
             if not same and gap_special:
                 acct["  of which a special session lies between"] += 1
-        cols = [pidx[econ[j]] for j in held if on_panel[j]]
-        vals = lvl[[j for j in held if on_panel[j]]]
+        keep = [j for j in held if on_panel[j] and np.isfinite(bp.close[k_row, pidx[econ[j]]])]
+        cols = [pidx[econ[j]] for j in keep]
+        vals = lvl[keep]
         A_row = bp.close[k_row]
         t0 = next((c_ for c_, v_ in zip(cols, vals) if panel_dates[c_] >= BC_START and np.isfinite(A_row[c_]) and np.isfinite(v_)), None)
         if t0 is None:
@@ -244,6 +269,7 @@ def build() -> dict:
     for r in ev.itertuples():
         if r.multiplier is not None and np.isfinite(r.multiplier):
             ev_days[r.symbol].add(r.ex_date)
+    row_syms = {int(row_of[a_]): info[a_]["symbols"] for a_ in range(len(info)) if row_of[a_] >= 0}
     big = np.abs(d) > 1e-9
     for k, t in zip(*np.where(big)):
         dd = panel_dates[t + 1]
@@ -251,7 +277,7 @@ def build() -> dict:
             attrib["SPECIAL_SESSION_RESTORED"] += 1
         elif off_next[t + 1]:
             attrib["OFF_PANEL_REGULAR_SESSION_RESTORED (CLOCKFIX class)"] += 1
-        elif any(panel_dates[t] < x <= dd for x in ev_days.get(bp.tickers[k].split("#")[0], ())):
+        elif any(panel_dates[t] < x <= dd for s_ in row_syms.get(int(k), ()) for x in ev_days.get(s_, ())):     # every symbol of the identity (review M, 6)
             attrib["CORPORATE_ACTION_ADJUSTED"] += 1
         else:
             attrib["OTHER"] += 1
