@@ -647,6 +647,33 @@ Evidence: `private-data/research/confirm-repair-20261123/` (scripts, outputs, re
 - (l) Verify the first natural run under the amendments: Fri 11 Dec 18:30 IST.
 - (m) Owner decisions in receipt §13: the live-population eligibility rule, the REV coverage floor, ORDERS, special-session files, public push, off-device backup.
 
+**Checkpoint 9 Dec 2026 (release directive; receipt `release-20261209/RELEASE_20261209.md`).** Queue item (m) is resolved by the directive's authorisations. Item (l), the Friday verification, is still pending, now with the checklist in receipt §10b.
+
+**Population and coverage:**
+- Live STACK issues use the training issuance population: roster AND `panelfeat` eligible, select then filter, no refill.
+  - STACK_FWD v1 amendment 3 `8edeab60…`; v2 amendment 2 `13a9b21f…`.
+- REV_FWD gets a coverage policy, amendment 1 `17a0bf32…`: acquisition ≥ 0.95, scorable ≥ 0.80, bounded retries.
+- Both are journal-anchored and effective from origin 2026-12-11.
+- Counts unchanged: STACK 0 counted origins, REV 1, 0 outcomes.
+
+**Sources:**
+- Announcement training–serving defect repaired: a per-symbol view frozen at 19 Nov is now re-extended from the store, and its provenance is recorded per issue.
+- ORDERS and INSIDER: bounded, accepted limitations.
+- 19 special sessions held in an isolated store.
+
+**Price reconstruction B** (research only): MATERIAL under the frozen protocol.
+- Requalification run 2 (`98e9385c…`, final) is **NOT_DISTINGUISHABLE**: STACK −0.0076 [−0.0133, −0.0001], C +0.0028 [−0.0025, +0.0071].
+- The STACK learner's refit sensitivity (−0.004 on an 83-cell input change) is of the same size as that effect.
+- Data-integrity improvement, not a predictive improvement. B needs a new tool version before further use: the small-multiplier duplicate residual and others in §9d.
+
+**Snapshot:** `2026-12-08__20261208T231247Z`, which withholds 9 names outside the training population. Two earlier 8 Dec snapshots are SUPERSEDED.
+
+**Verification:** backend 4,548 / 4,548; frontend 33 / 33. Reviews C2, E2, M and Q have no open mandatory finding. Local backup `20261209T031522Z` restore-tested; off-device BLOCKED.
+
+**Queue:**
+- (l) Fri 11 Dec run: receipt §10b.
+- (n) Owner decisions in receipt §10c: public push, a new B tool version, 2027 holidays, off-device backup.
+
 ## 26. Addendum, 24 Nov 2026 (owner implementation mandate: audit findings I01–I16)
 
 The full receipt is `docs/forecasting/final-plan/IMPLEMENTATION_RECEIPT_20261124.md`. It covers dispositions, the fixture map, the end-to-end proof, the final gates and the verdict.

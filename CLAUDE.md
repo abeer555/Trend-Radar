@@ -1,4 +1,14 @@
-**9 December 2026 (latest) — EQUIVALENCE DIRECTIVE: BREADTH DEFECT AMENDED + GATED, EARNINGS SURVIVORSHIP CLOSED, V5 NOT_SUPPORTED:**
+**9 December 2026 (latest, release directive) — POPULATION AND COVERAGE AMENDMENTS RECORDED, ANNOUNCEMENT VIEW REPAIRED, PRICE RECONSTRUCTION REQUALIFIED (NOT_DISTINGUISHABLE):**
+- **Amendments** (journal-anchored, effective from origin 2026-12-11): STACK_FWD v1 amendment 3 `8edeab60…` and v2 amendment 2 `13a9b21f…` (live population = roster AND `panelfeat` eligible); REV_FWD_v1 amendment 1 `17a0bf32…` (coverage policy).
+- **Pinned files — never edit them, or every emit refuses:** `stack_population.py`, `backend/app/forecast/panelfeat.py`, `bhavpanel.py` and `rev_coverage.py`.
+- **Announcement view:** `ann_legacy_view.py` must be CURRENT before STACK emits.
+- **Price panel B** (`price_reference_20261209.py`, research only) and requalification run 2 `98e9385c…` (final, NOT_DISTINGUISHABLE) are hash-pinned together. **Do not edit either.** Further research use of B needs a new tool version (review M residuals).
+- **Snapshot:** `2026-12-08__20261208T231247Z` withholds 9 names outside the training population.
+- **Verification:** backend 4,548 / 4,548; frontend 33 / 33. Local backup `20261209T031522Z` restore-tested; off-device BLOCKED. Local commits only.
+- **Next:** Fri 11 Dec 18:30 IST, checklist in §10b.
+- See `docs/forecasting/release-20261209/RELEASE_20261209.md`.
+
+**9 December 2026 — EQUIVALENCE DIRECTIVE: BREADTH DEFECT AMENDED + GATED, EARNINGS SURVIVORSHIP CLOSED, V5 NOT_SUPPORTED:**
 - **Amendments.** STACK_FWD v1 amendment 2 (`0f1d2e27…`) and v2 amendment 1 (`b7d94c32…`): live as-of breadth (`stack_live_inputs.live_breadth`) and a PINNED model-input gate. These three files are pinned (`tools/personal/model_input_gate.py` `4e3be8e4…`, `stack_live_inputs.py` `5606efbf…`, `breadth_reference.py` `a107e228…`): **never edit them, or every emit refuses GATE_CHANGED / BREADTH_SECTION_CHANGED.**
   - Only a QUALIFIED gate receipt counts toward evaluation (`input-gate-receipts.ndjson` sidecar).
   - The 4 Dec issues are PROSPECTIVE_DEFECTIVE_INPUT, unchanged; 0 origins are counted.
