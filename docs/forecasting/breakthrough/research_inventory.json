@@ -1,6 +1,6 @@
 {
  "schema": "TR_RESEARCH_INVENTORY_V2",
- "as_of": "2026-12-02T14:00+05:30",
+ "as_of": "2026-12-09T09:00+05:30",
  "rows": [
   {
    "family": "Matured median vs zero",
@@ -478,7 +478,52 @@
    "result": "journal-derived state, post-refresh emit stage, Saturday + login recovery, process groups, rate-limit stop, stale-name exclusion",
    "status": "IMPLEMENTED (first natural run Fri 4 Dec 2026)",
    "reopen_condition": "-"
+  },
+  {
+   "family": "STACK_FWD population alignment",
+   "receipt": "release-20261209/RELEASE_20261209.md s1",
+   "target": "training-serving parity",
+   "sample": "773 frozen origins; live 2026-12-04",
+   "result": "historical rule reproduced 3,210/3,210; 9 live names outside the training population; v1 amendment 3 8edeab60 / v2 amendment 2 13a9b21f recorded, journal-anchored, effective 2026-12-11",
+   "status": "IMPLEMENTED (registered amendment)",
+   "reopen_condition": "a demonstrated train-serve population mismatch"
+  },
+  {
+   "family": "REV_FWD coverage policy",
+   "receipt": "release-20261209/RELEASE_20261209.md s2",
+   "target": "source coverage",
+   "sample": "two valid held snapshots",
+   "result": "11 response classes, acquisition >= 0.95 and scorable >= 0.80, bounded retries; amendment 1 17a0bf32 recorded",
+   "status": "IMPLEMENTED (registered amendment)",
+   "reopen_condition": "coverage failure persisting across weeks"
+  },
+  {
+   "family": "Announcement legacy view",
+   "receipt": "release-20261209/RELEASE_20261209.md s5a",
+   "target": "training-serving parity",
+   "sample": "520,460 store rows",
+   "result": "per-symbol view frozen at 19 Nov re-extended from the store; staleness refused; provenance per issue and snapshot; two 8 Dec snapshots superseded",
+   "status": "REPAIRED",
+   "reopen_condition": "-"
+  },
+  {
+   "family": "Special-session census",
+   "receipt": "release-20261209/RELEASE_20261209.md s3",
+   "target": "market-data integrity",
+   "sample": "4,761 economic sessions",
+   "result": "19 special sessions acquired into an isolated store; links 1.000",
+   "status": "IMPLEMENTED (research store)",
+   "reopen_condition": "-"
+  },
+  {
+   "family": "Price reconstruction B + REQUAL_PRICE_20261209",
+   "receipt": "release-20261209/RELEASE_20261209.md s4, s6, s9d",
+   "target": "historical information validity",
+   "sample": "182,245 rows, 407 exposed origins",
+   "result": "MATERIAL (M1-M3); run 2 (98e9385c, final) NOT_DISTINGUISHABLE: STACK -0.0076 [-0.0133,-0.0001], C +0.0028 [-0.0025,+0.0071]; STACK refit sensitivity of the same size; residual: 3 small-multiplier duplicate cells (0 scored rows)",
+   "status": "NOT_DISTINGUISHABLE (data-integrity improvement only)",
+   "reopen_condition": "a new tool version fixing review M residuals and a new registration"
   }
  ],
- "version_note": "v1 (19 families, cycle 1) is preserved as research_inventory_v1_cycle1_20261125.json; v2 adds SLB_A1 and the rating census (21 rows); 22nd row SLB_FEE_A1 added in the evening continuation; 2 Dec 2026 consolidation adds 4 rows (re-scoring, diagnosis, RECENCY_C_A1, operations); the full 107-row crosswalk with execution dispositions is consolidation-20261202/experiment_crosswalk.json; 2 Dec post-consolidation adds 7 rows"
+ "version_note": "v1 (19 families, cycle 1) is preserved as research_inventory_v1_cycle1_20261125.json; v2 adds SLB_A1 and the rating census (21 rows); 22nd row SLB_FEE_A1 added in the evening continuation; 2 Dec 2026 consolidation adds 4 rows (re-scoring, diagnosis, RECENCY_C_A1, operations); the full 107-row crosswalk with execution dispositions is consolidation-20261202/experiment_crosswalk.json; 2 Dec post-consolidation adds 7 rows; 9 Dec 2026 release directive adds 5 rows (population alignment, REV coverage, announcement view, special sessions, price reconstruction + requalification)"
 }
