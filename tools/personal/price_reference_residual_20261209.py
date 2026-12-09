@@ -11,7 +11,8 @@ registered/raw move does not show it (|r_A| < 0.5 |d|). Each is classified again
   DUPLICATE_APPLIED   d = log M (within 0.01) of a split/bonus whose same (symbol, kind, M) has another record on a different ex-date within
                       30 days: the M-1 defect (the share change applied twice)
   SINGLE_RECORD       d = log M of a single record on its documented ex-date: the adjustment follows the document; the raw move was weaker
-  OTHER               no multiplier match: basis/quantity-window differences (review M advisory A4), not M-1
+  OTHER               no multiplier match within 0.01: A's return is 0 (A neutralised a split/bonus day by its quantity signature) and B
+                      carries the real post-adjustment return (review M delta: the intended effect, not M-1)
 Exposure: a training row (origin session i, panel row k) whose 253-session lookback (the longest A1 window, the eligibility window)
 contains a cell of row k of the class. Outcome-blind: no label is read.
 
