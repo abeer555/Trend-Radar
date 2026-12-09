@@ -758,6 +758,11 @@ Evidence: `private-data/research/confirm-repair-20261123/` (scripts, outputs, re
 
 **Queue:** Fri 11 Dec run (release §10b, continuation §8d, REALIZE §11b, this receipt §2).
 
+**Checkpoint 10 Dec 2026, 00:40 IST (natural operational acceptance directive; receipt `acceptance-20261211/ACCEPTANCE_20261211.md`).** The run is before the natural operation, so readiness was verified read-only.
+- **Ready:** the scheduler RUNs at Fri 18:30, all five studies are PENDING, every pin passes, the note verifies and the view is CURRENT. No lock or process is held.
+- **Natural acceptance: PENDING.**
+- **Time-bound obligation:** before Fri 18 Dec 18:30, preserve the 11 Dec STACK issues' live feature rows, which the next emit overwrites, and demonstrate exact reproduction (receipt §2).
+
 ## 26. Addendum, 24 Nov 2026 (owner implementation mandate: audit findings I01–I16)
 
 The full receipt is `docs/forecasting/final-plan/IMPLEMENTATION_RECEIPT_20261124.md`. It covers dispositions, the fixture map, the end-to-end proof, the final gates and the verdict.
