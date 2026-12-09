@@ -701,6 +701,39 @@ Evidence: `private-data/research/confirm-repair-20261123/` (scripts, outputs, re
 - (l) Fri 11 Dec run: release §10b, plus continuation §8d.
 - (n) Owner decisions: release §10c, plus continuation §6 item 6 (a seed-bagged GBT for any future registration).
 
+**Checkpoint 9 Dec 2026, late evening (economic signal realisation directive; receipt `realize-20261209/REALIZE_20261209.md`).** Research only. No registered method, journal, pinned file or registered model changed. Nothing registered, promoted or pushed. The 2026-11-02 reserve was not read.
+
+**Accounting:**
+- COMPLETE_POLICY_20261209's top-20 economics reproduce exactly.
+- Unlabelled picks are immaterial (≤ 3 of 407 origins).
+- The evaluator's weekly turnover charged against a 20-session hold is replaced by a four-sleeve lag-4 convention. Every net falls 0.07–0.09 pp, and the STACK − momentum contrast is unchanged (−0.34 → −0.35 pp).
+
+**Diagnosis (POST_HOC, exposed):**
+- **The gap splits into gross and cost.** Of STACK's −0.34 pp, −0.18 is gross (a point estimate, [−0.87, +0.58]) and −0.17 is extra cost (resolved).
+- **The learned top-20 holds fewer extreme winners:** 0.12 vs momentum's 0.17, paired −0.052 [−0.078, −0.022]. This is v12's mechanism.
+- **Turnover:** it is consistent with the GBT member reacting to weekly features (ridge 0.28, GBT 0.59, momentum 0.15 lag-1). It does not come mainly from seeds, refits or eligibility.
+- **Beyond momentum:** the partial rank correlation given momentum and liquidity is STACK 0.054 [0.036, 0.077] and C 0.057, but its source is not attributed (membership channel possible).
+- **Learned − momentum differences** in IC and in top-20 return are not resolved.
+
+**Gate: STOP** (rule in code before the numbers existed):
+- The retention band is expected to add +0.04 pp (MDE80 ≈ 0.23).
+- The learned-score veto on momentum is expected to add +0.18 / +0.20 pp, in-sample (MDE80 ≈ 0.28).
+- 550–790 weekly origins would be needed for 0.20 pp.
+- No policy was frozen or scored. The 5-seed A vs B2 fill was skipped as decision-irrelevant.
+
+**Data and snapshot:**
+- Sources synced through Wed 9 Dec; history generation `2026-12-09__20261209T134225Z-a2ue57tc`.
+- Served research snapshot `2026-12-09__20261209T135545Z` (211 ranked).
+- Isolated 5-seed bag ranking `REZ/snapshot-bag/2026-12-09__20261209T140518Z` (parity 1.000).
+
+**Recommendation:**
+- No new registration. Sustained prospective collection.
+- Owner decision: an optional analysis note declaring the partial IC beyond momentum as a secondary endpoint of STACK_FWD v1, before its first counted record matures (about 11 Jan 2027).
+
+**Queue:**
+- (l) Fri 11 Dec run: release §10b, plus continuation §8d, plus this receipt §11.
+- (n) Owner decisions: release §10c, continuation §6, this receipt §9(a).
+
 ## 26. Addendum, 24 Nov 2026 (owner implementation mandate: audit findings I01–I16)
 
 The full receipt is `docs/forecasting/final-plan/IMPLEMENTATION_RECEIPT_20261124.md`. It covers dispositions, the fixture map, the end-to-end proof, the final gates and the verdict.

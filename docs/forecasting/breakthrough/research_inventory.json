@@ -1,6 +1,6 @@
 {
  "schema": "TR_RESEARCH_INVENTORY_V2",
- "as_of": "2026-12-09T19:00+05:30",
+ "as_of": "2026-12-09T22:00+05:30",
  "rows": [
   {
    "family": "Matured median vs zero",
@@ -559,6 +559,42 @@
    "result": "bag vs bag 0.946 / 0.960 (single 0.855 / 0.891); vs data correction 0.962 (0.903); IC +0.0011 / +0.0023, net +0.09 / +0.06 pp, all CIs span 0",
    "status": "ADOPT_AS_RESEARCH_DEFAULT (non-inferiority; nothing registered)",
    "reopen_condition": "owner decision on a registration"
+  },
+  {
+   "family": "Economic accounting receipt (REALIZE_20261209)",
+   "receipt": "realize-20261209/REALIZE_20261209.md s1",
+   "target": "net top-20 accounting validity",
+   "sample": "407 exposed origins; P_A, P_B2s policies of COMPLETE_POLICY_20261209",
+   "result": "evaluator re-run and an independent re-implementation reproduce results.json exactly; unlabelled picks <= 3 in 407 origins (worst-case total loss moves the learned-momentum contrast <= 0.04 pp); the evaluator's weekly (lag-1) turnover charged against a 20-session hold is replaced by a four-sleeve lag-4 convention: every net falls 0.07-0.09 pp, STACK-momentum contrast unchanged (-0.344 -> -0.351 pp)",
+   "status": "ANSWERED (original results stand as recorded)",
+   "reopen_condition": "owner's actual execution costs differ materially from 0.43 pp per round trip"
+  },
+  {
+   "family": "Ranking-to-return gap and gross-to-net attribution",
+   "receipt": "realize-20261209/REALIZE_20261209.md s2-s3",
+   "target": "why higher IC does not give a better top-20",
+   "sample": "407 exposed origins (POST_HOC)",
+   "result": "STACK - momentum net -0.34 pp = gross -0.18 + extra cost -0.17 (identity exact); the cost part is resolved, the gross part is a point estimate (-0.18 [-0.87,+0.58]); top-20 extreme-winner share 0.12 vs momentum 0.17 (paired -0.052 [-0.078,-0.022]; chance 0.10), as v12; IC leans somewhat more on the bottom quintile (Q1-Q5 +0.012 [+0.001,+0.020]; momentum the same shape); no break-even cost (learned gross below momentum's); turnover is the GBT member reacting to weekly features (ridge 0.28, GBT 0.59, momentum 0.15), not seeds, refits or eligibility; all learned-momentum top-20 differences unresolved (gross CI +-0.7 pp)",
+   "status": "ANSWERED within the historical scope",
+   "reopen_condition": "-"
+  },
+  {
+   "family": "Incremental rank information beyond momentum",
+   "receipt": "realize-20261209/REALIZE_20261209.md s4",
+   "target": "partial RankIC given 12-1 momentum and liquidity",
+   "sample": "407 exposed origins",
+   "result": "STACK 0.054 [0.036, 0.077], C 0.057 [0.037, 0.081]; positive inside every momentum quintile; momentum slope given the learner 0.017 n.s.; PRICE_RIDGE spans zero; not converted into a top-20 gain; source not attributed (learners include A1 store-only SECTOR/EARNINGS families with a known membership channel); paired learner-momentum IC not resolved (STACK +0.025 [-0.006,+0.064])",
+   "status": "ANSWERED within the historical scope (exposed); requires prospective confirmation",
+   "reopen_condition": "STACK_FWD v1 at 156 counted origins (optional owner analysis note before the first counted record matures)"
+  },
+  {
+   "family": "Decision-policy feasibility gate (retention band; learned-score veto on momentum)",
+   "receipt": "realize-20261209/REALIZE_20261209.md s7",
+   "target": "net top-20 policy improvement >= 0.20 pp",
+   "sample": "scores only (outcome-blind holdings), known aggregate ICs, planning SE from the seed 0 - seed 1 contrast",
+   "result": "band expected net +0.04 pp (MDE80 0.23-0.25; upper bound 0.30-0.31); veto +0.18 / +0.20 pp (MDE80 0.27-0.28; expectation in-sample); 550-790 weekly origins needed for 0.20 pp; post-gate descriptive: band gross change -0.004 pp, net about +0.06 pp",
+   "status": "STOP (no policy frozen or scored)",
+   "reopen_condition": "a non-exposed sample of >= 550-800 weekly origins, or a mechanism whose outcome-blind expected effect >= its planning MDE"
   }
  ],
  "version_note": "v1 (19 families, cycle 1) is preserved as research_inventory_v1_cycle1_20261125.json; v2 adds SLB_A1 and the rating census (21 rows); 22nd row SLB_FEE_A1 added in the evening continuation; 2 Dec 2026 consolidation adds 4 rows (re-scoring, diagnosis, RECENCY_C_A1, operations); the full 107-row crosswalk with execution dispositions is consolidation-20261202/experiment_crosswalk.json; 2 Dec post-consolidation adds 7 rows; 9 Dec 2026 release directive adds 5 rows (population alignment, REV coverage, announcement view, special sessions, price reconstruction + requalification); 9 Dec 2026 continuation adds 4 rows (B2 + L2, robustness diagnostic, COMPLETE_POLICY_20261209, SEED_BAG)"

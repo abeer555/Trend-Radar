@@ -1,4 +1,15 @@
-**9 December 2026 (latest, evening, continuation directive) — B2 RESEARCH PANEL, COMPLETE POPULATION NOT_DISTINGUISHABLE, SEED_BAG ADOPTED AS RESEARCH DEFAULT (research only; nothing registered, promoted or pushed):**
+**9 December 2026 (latest, late evening, economic signal realisation directive) — RANKING-TO-RETURN GAP DIAGNOSED, DECISION-POLICY GATE STOP, 9 DEC SNAPSHOT (research only; nothing registered, promoted or pushed):**
+- **Accounting** (`tools/personal/realize_20261209.py`): COMPLETE_POLICY's top-20 economics reproduce exactly; unlabelled picks are immaterial. Use the four-sleeve lag-4 turnover for H20 books: the lag-1 evaluator charges a weekly rebalance against a 20-session hold. The contrast is unchanged.
+- **Gap:** STACK − momentum net −0.34 pp = gross −0.18 (point estimate) + cost −0.17 (resolved).
+  - The learned top-20 holds fewer extreme winners: −0.052 [−0.078, −0.022].
+  - Turnover is consistent with the GBT member reacting to weekly features.
+  - Partial IC beyond momentum and liquidity: 0.054 [0.036, 0.077], source not attributed.
+- **Gate STOP:** retention band +0.04 pp; learned veto on momentum +0.18–0.20 (in-sample) against an MDE of about 0.28. No policy frozen or scored.
+- **Data:** synced through 9 Dec. History generation `2026-12-09__20261209T134225Z`; served snapshot `2026-12-09__20261209T135545Z`; isolated 5-seed bag ranking under `research/realize-20261209/snapshot-bag/`.
+- **Next:** Fri 11 Dec 18:30 IST, release §10b plus continuation §8d. Owner decision: the optional partial-IC analysis note for STACK_FWD v1 (receipt §9).
+- See `docs/forecasting/realize-20261209/REALIZE_20261209.md`.
+
+**9 December 2026 (evening, continuation directive) — B2 RESEARCH PANEL, COMPLETE POPULATION NOT_DISTINGUISHABLE, SEED_BAG ADOPTED AS RESEARCH DEFAULT (research only; nothing registered, promoted or pushed):**
 - **B2** (`price_reference_b2_20261209.py`, research only): publication-vintage corporate-action ledger, open-gap rule for small multipliers, oracle with 0 unexplained cells. Independent labels L2: labels-v2 is wrong on 15 rows (recorded, not edited).
   - The pinned B, run 1 and run 2 are untouched.
 - **Population:** 4,529 rows (2.3% of exposed issuance, 70 events) were excluded only by the split/bonus break guard.
