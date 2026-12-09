@@ -734,6 +734,30 @@ Evidence: `private-data/research/confirm-repair-20261123/` (scripts, outputs, re
 - (l) Fri 11 Dec run: release §10b, plus continuation §8d, plus this receipt §11.
 - (n) Owner decisions: release §10c, continuation §6, this receipt §9(a).
 
+**Checkpoint 9 Dec 2026, night (prospective evidence directive; receipt `prospective-20261209/PROSPECTIVE_20261209.md`).** No predictive experiment was run, and the STOP stands. No registered method, primary, journal record or pinned file changed, and nothing was pushed.
+
+**STACK_FWD_v1 analysis note 1** (`docs/forecasting/preregistration-stack-fwd-v1-analysis-note-1.json`, `ab2be94b…`):
+- Recorded before the first eligible issue (0 counted origins, 0 outcomes), hash-linked to amendment 3.
+- S1 is the partial rank association given 12-1 momentum and liquidity, tested at 0.025 only if the primary claims (fixed-sequence gatekeeping). Otherwise it is descriptive.
+- Power of the actual test is 0.81 at 0.054 and 0.30 at 0.03.
+
+**Comparators:** sidecars in `research/stack-fwd-secondary/comparators/`.
+- They are hash-bound to each issue's input-gate `live_feature_sha256`.
+- `weekly_emits` captures before and after the chain and never alters it.
+- The first real binding is Fri 11 Dec. Check `capture-log.ndjson` and `incidents.ndjson`.
+
+**Integrity:**
+- **20 Nov replay:** the 8.685 pp is the expected original-vs-corrected breadth semantics. The residual of ≤ 0.047 pp is attributed by elimination to the announcement-view repair.
+- **9 Dec 18:50 scheduler write:** the LaunchAgent's `RunAtLoad` after a reboot; there is no unsafe path.
+
+**Lifecycle:** `tools/personal/lifecycle_view.py` shows counts and dates only. Every first-week exit is WAIT_CALENDAR, because the 2027 master is unpublished (probed 22:51 IST).
+
+**Finding for the owner:** `shadow_run.py status` / `service.py` show interim `matured_mean_rank_ic` of the exploratory 19 Nov ranking journal. It was left unchanged before Friday; restrict it or label it as exploratory.
+
+**Reviews:** P PASS (delta), I PASS_WITH_RESIDUALS (delta), O PASS (delta).
+
+**Queue:** Fri 11 Dec run (release §10b, continuation §8d, REALIZE §11b, this receipt §2).
+
 ## 26. Addendum, 24 Nov 2026 (owner implementation mandate: audit findings I01–I16)
 
 The full receipt is `docs/forecasting/final-plan/IMPLEMENTATION_RECEIPT_20261124.md`. It covers dispositions, the fixture map, the end-to-end proof, the final gates and the verdict.

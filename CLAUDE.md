@@ -1,4 +1,12 @@
-**9 December 2026 (latest, late evening, economic signal realisation directive) — RANKING-TO-RETURN GAP DIAGNOSED, DECISION-POLICY GATE STOP, 9 DEC SNAPSHOT (research only; nothing registered, promoted or pushed):**
+**9 December 2026 (latest, night, prospective evidence directive) — STACK_FWD_v1 ANALYSIS NOTE 1 RECORDED, ISSUE-TIME COMPARATORS PRESERVED, REPLAY AND SCHEDULER ANOMALIES CLOSED (no experiment; STOP stands; nothing pushed):**
+- **Note** `docs/forecasting/preregistration-stack-fwd-v1-analysis-note-1.json` (`ab2be94b…`): S1 = partial rank association given 12-1 momentum and liquidity. It is gatekept behind the registered primary and was recorded at 0 counted origins and 0 outcomes. Never edit `tools/personal/stack_fwd_secondary.py` without regenerating `historical.json`: the note pins its hash `4fc4848c`.
+- **Comparators:** `weekly_emits.py` captures before and after the chain (`stack_fwd_secondary.py capture`), hash-bound to the issue's gate `live_feature_sha256`. After Friday, check `research/stack-fwd-secondary/capture-log.ndjson` and `incidents.ndjson`.
+- **20 Nov replay 8.685 pp** = the corrected-breadth replay of a breadth-NaN record (expected). The ≤ 0.047 residual is the announcement-view repair.
+- **9 Dec 18:50 scheduler write** = the LaunchAgent's `RunAtLoad` after a reboot.
+- **Lifecycle view:** `tools/personal/lifecycle_view.py` (counts only). `shadow_run.py status` leaks exploratory interim IC (owner decision).
+- See `docs/forecasting/prospective-20261209/PROSPECTIVE_20261209.md`.
+
+**9 December 2026 (late evening, economic signal realisation directive) — RANKING-TO-RETURN GAP DIAGNOSED, DECISION-POLICY GATE STOP, 9 DEC SNAPSHOT (research only; nothing registered, promoted or pushed):**
 - **Accounting** (`tools/personal/realize_20261209.py`): COMPLETE_POLICY's top-20 economics reproduce exactly; unlabelled picks are immaterial. Use the four-sleeve lag-4 turnover for H20 books: the lag-1 evaluator charges a weekly rebalance against a 20-session hold. The contrast is unchanged.
 - **Gap:** STACK − momentum net −0.34 pp = gross −0.18 (point estimate) + cost −0.17 (resolved).
   - The learned top-20 holds fewer extreme winners: −0.052 [−0.078, −0.022].

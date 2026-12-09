@@ -369,7 +369,10 @@ def run(replay: list[str]) -> dict:
         rp = pd.read_csv(outdir / "snapshot_2026-11-20.csv.gz")
         mm = rec.merge(rp, on="symbol", how="outer", indicator=True)        # NOT ident: new listings renumber issuer ids AND idents between builds (2 Dec run: 141,591 ids moved)
         both = mm[mm._merge == "both"]
-        parity = {"recorded": int(len(rec)), "replayed": int(len(rp)), "matched_by_symbol": int(len(both)), "max_abs_stack_pp_diff": float((both.stack_pp - both.STACK_frozen).abs().max()) if len(both) else None}
+        parity = {"recorded": int(len(rec)), "replayed": int(len(rp)), "matched_by_symbol": int(len(both)), "max_abs_stack_pp_diff": float((both.stack_pp - both.STACK_frozen).abs().max()) if len(both) else None,
+                  "semantics": "NOT a reproduction check since the breadth incident: the replay applies the corrected live as-of breadth, while the 2026-11-20 LATE "
+                               "records were issued with it NaN (design 0, pre-amendment 2); restoring the original semantics reduces the gap to <= 0.05 pp "
+                               "(integrity-20261209/replay-1120.json, prospective evidence directive 9 Dec 2026)"}
     after = journal_fingerprint()
     git = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=str(ROOT)).stdout.strip()
     code = {p: sha((ROOT / "tools/personal" / p).read_bytes()) for p in ("research_snapshot.py", "stack_fwd.py", "agg_all_signals_a1.py", "rank_obj_a1.py", "range_iv_shadow.py", "opt_a1.py", "liquid250_benchmark_20261125.py")}

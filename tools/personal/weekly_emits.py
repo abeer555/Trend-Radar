@@ -95,6 +95,30 @@ def subprocess_runner(tool: str, cmd: str) -> tuple[int, str, str]:
     return rc, out, err
 
 
+CAPTURE = ("stack_fwd_secondary.py", "capture")         # ancillary (analysis note 1 of STACK_FWD_v1): never changes a step, an outcome or the exit code
+CAPTURE_TIMEOUT_S = 600
+
+
+def capture_runner(tool: str, cmd: str) -> tuple[int, str, str]:
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        raise RuntimeError("refusing a REAL capture inside a test: pass a fake capture runner")
+    import procgroup
+    rc, out, err, _ = procgroup.run_group([str(PY), str(TOOLS / tool), cmd], CAPTURE_TIMEOUT_S, cwd=str(ROOT))
+    return rc, out, err
+
+
+def post_chain_capture(runner=capture_runner) -> dict:
+    """after the emit chain (whatever its outcome): bind and preserve the issue-time comparators of STACK_FWD_v1's secondary analysis. Any failure is
+    recorded here and nowhere else: it never alters the chain's steps, outcome, retries or exit code."""
+    try:
+        rc, so, se = runner(*CAPTURE)
+        j = last_json(so) or {}
+        return {"rc": rc, "result": j.get("result"), "captured": j.get("captured"), "refused": j.get("refused"),
+                **({"stderr_tail": se.strip().splitlines()[-2:]} if rc != 0 and se else {})}
+    except Exception as e:                                  # noqa: BLE001
+        return {"rc": None, "error": f"{type(e).__name__}: {e}"[:300]}
+
+
 def run_chain(runner=subprocess_runner) -> list[dict]:
     out = []
     for tool, cmd in STEPS:
@@ -140,7 +164,7 @@ def refresh_running() -> bool:
             return True
 
 
-def run(wait: bool = False, runner=subprocess_runner, now_fn=lambda: dt.datetime.now(IST), deadline: dt.datetime | None = None) -> dict:
+def run(wait: bool = False, runner=subprocess_runner, now_fn=lambda: dt.datetime.now(IST), deadline: dt.datetime | None = None, capture=None) -> dict:
     now = now_fn()
     entry = {"kind": "WEEKLY_EMITS", "started_ist": now.isoformat(timespec="minutes"), "wait": wait, "pid": os.getpid(), "rounds": []}
     if refresh_running():
@@ -157,6 +181,9 @@ def run(wait: bool = False, runner=subprocess_runner, now_fn=lambda: dt.datetime
             return entry
         dl = deadline or deadline_for(now)
         entry["deadline_ist"] = dl.isoformat(timespec="minutes")
+        cap = capture if capture is not None else (post_chain_capture if runner is subprocess_runner else None)
+        if cap is not None:                                                 # PRE-chain: recover a capture missed last week before an emit overwrites the workspace
+            append_log({"kind": "COMPARATOR_CAPTURE", "stage": "pre_chain", "started_ist": entry["started_ist"], **cap()})
         for k in range(MAX_ROUNDS):
             if k > 0 and refresh_running():                                    # a refresh started while this chain waited (e.g. the Saturday slot): stop, never run during it
                 entry["outcome"] = "STOPPED_REFRESH_STARTED"
@@ -191,8 +218,11 @@ def run(wait: bool = False, runner=subprocess_runner, now_fn=lambda: dt.datetime
         else:
             entry["outcome"] = "INCOMPLETE_ROUNDS_EXHAUSTED"
         entry["final"] = {s["step"]: s["class"] for s in entry["rounds"][-1]["steps"]}
-    append_log(entry)
-    return entry
+        append_log(entry)                                                   # the chain's own line first: a capture failure or kill cannot lose it
+        if cap is not None:                                                 # still under the emit lock; the emits have all returned
+            entry["comparator_capture"] = cap() if not refresh_running() else {"rc": None, "result": "SKIPPED: a refresh holds its lock"}
+            append_log({"kind": "COMPARATOR_CAPTURE", "stage": "post_chain", "started_ist": entry["started_ist"], **entry["comparator_capture"]})
+        return entry
 
 
 def status(runner=subprocess_runner) -> dict:

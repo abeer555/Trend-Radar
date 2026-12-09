@@ -1,0 +1,146 @@
+{
+ "schema": "TR_PREREGISTRATION_ANALYSIS_NOTE",
+ "candidate_version": "STACK_FWD_v1",
+ "analysis_note": 1,
+ "analysis": "S1",
+ "parent_sha256": "8edeab600834b2c815b2a6bc429e6ca73907265dfb8387a0cf0436682f631825",
+ "chain": {
+  "registration": "c1a82fae73c06e3cf815054fc7d0fa07949be4ac6cc74f29344fc7c674b1d64c",
+  "amendment_1": "09caca8ffa320ca28cc32e8c9161c23ea57bf5926d2438a407d59bdb7cdd069c",
+  "amendment_2": "0f1d2e277d323ff18b001f5fd4e0dda861c7ec9871bf7a3d4007c2984c965f69",
+  "amendment_3": "8edeab600834b2c815b2a6bc429e6ca73907265dfb8387a0cf0436682f631825"
+ },
+ "recorded_utc": "2026-12-09T17:20:46+00:00",
+ "authorised_by": "owner directive 'PROSPECTIVE EVIDENCE, FINAL INTEGRITY CLOSURE AND SUSTAINED FORECASTING' (9 Dec 2026), item 2.1",
+ "state_at_recording": {
+  "journal_lines": 483,
+  "journal_tip_line_sha256": "2c6f4c1aab5233ba88b6ac51f1be86e0e6bbe394fd4466a98531c42fd522f456",
+  "counted_origins": 0,
+  "outcomes_recorded": 0,
+  "complete_issues": [
+   [
+    "2026-12-04",
+    "PROSPECTIVE",
+    "NONE (before amendment 2)"
+   ]
+  ]
+ },
+ "changes_nothing": "the registered score, features, models, refit, roster and population, origin and grade rules, target, counting, primary endpoint, primary decision rule (conservative stack p < 0.025, mean > 0) and evaluation timing are unchanged; the registration's own descriptive secondary (IC increment over MOM12_1) is unchanged; nothing is written to the study journal",
+ "hypothesis": {
+  "question": "Does the issued STACK_FWD_v1 score exhibit a positive partial rank association with the registered H20 target, conditional on the contemporaneous 12-1 momentum and liquidity of the issued names?",
+  "null": "the mean over counted origins of the per-origin partial rank correlation is <= 0",
+  "alternative": "the mean is > 0 (one-sided)",
+  "not_tested": [
+   "C or seed-bag superiority",
+   "economic profitability or top-20 return",
+   "superiority to momentum",
+   "causal attribution of the information",
+   "absence of every historical survivorship or membership channel",
+   "nonlinear momentum or other controls"
+  ],
+  "motivation": "POST_HOC historical estimate 0.0542 [0.0360, 0.0773] on 407 exposed origins (realize-20261209 increment.json; reproduced exactly by this module): historically motivated, never a guarantee; the source of the association is not attributed: A1's SECTOR and EARNINGS families carry a known membership channel in history; it cannot discriminate among live names directly, but its influence on the learned weights is not excluded",
+  "distinct_from_registered_secondary": "S1 is NOT the registration's descriptive secondary (the paired IC increment over MOM12_1, which amendment 1 states is unpowered, ~0.12); a partial correlation is not a difference of ICs; that secondary is unchanged"
+ },
+ "endpoint": {
+  "per_origin": "origin_statistic(F, Y, M, L) in tools/personal/stack_fwd_secondary.py: rows with finite F, Y, M, L; each replaced by its average-tie rank, standardised by the population SD; F and Y residualised by OLS on [1, M, L] (a control with zero rank variance is dropped); Pearson correlation of the residuals; NaN (origin invalid) if fewer than 40 complete rows, a constant F or Y, or a residual without variance",
+  "F": "stack_pp of the issue's FORECAST records (the registered score; any monotone transform is equivalent)",
+  "Y": "the registered target y of the RANGE_IV_v1 scorer (amendments 1-3) as recorded in outcomes.ndjson, state SCORED only; UNRESOLVED rows dropped (the historical 0.054 used A1's label construction, not this scorer)",
+  "M": "mom12_1 of the issued live rows (A1 feature; equals the FORECAST record's value)",
+  "L": "log_traded_value of the issued live rows (A1 feature = log of the 63-session median of close x volume); rank-identical to the historical within-roster traded-value percentile (historical.json: per-origin statistic identical, max difference 0.0)",
+  "aggregation": "equal-weighted (date-balanced) mean over valid origins of the evaluation set",
+  "deviation_from_historical": "none in value on the 407 historical origins; the constant-control rule is a definition for a degenerate case that never occurred"
+ },
+ "population": {
+  "evaluation_set": "the first 156 DISTINCT origins, in CHRONOLOGICAL order, counted by the PRIMARY's own rule (stack_fwd.counts: PROSPECTIVE complete issue, input gate QUALIFIED under amendment 2, population rule under amendment 3 after its AMENDMENT_NOTE); if the registered primary evaluation uses any other set, S1 is reported DESCRIPTIVE_ONLY",
+  "rows": "the issue's FORECAST records with a verified comparator sidecar and a SCORED outcome",
+  "excluded": "the 2026-11-20 LATE issue, the 2026-12-04 PROSPECTIVE_DEFECTIVE_INPUT issue (no input gate) and every non-counted issue, as for the primary",
+  "comparator_missingness": "an origin without a verified sidecar (research/stack-fwd-secondary/comparators/<origin>__<issue_id>.json) or with fewer than 40 complete rows contributes no value to S1 and is NOT replaced; it never affects the primary or its counting; the evaluation set is never extended to make up for missing S1 values"
+ },
+ "temporal_information": "M and L are read from the issue's own workspace (research/stack-fwd/work), accepted only when the workspace's live rows hash to the issue's recorded input-gate live_feature_sha256 and M equals every FORECAST record's mom12_1; captured after the issue by weekly_emits (post-chain, non-blocking) or manually, with the true capture time; never recomputed from later source histories",
+ "inference": {
+  "test": "app.forecast.inference.conservative_stack(series, **{'lag': 3, 'q': 8, 'block_len': 26, 'n_boot': 2000, 'seed': 20261209}): the maximum of the one-sided Newey-West (lag 3), EWC, block-t (q 8) and moving-block-bootstrap (block 26, 2000 draws) p-values for mean > 0 (the primary's own procedure, as registered: block 26); a 95% moving-block-bootstrap interval, block 26, 4000 draws, seed 20261209 (descriptive)",
+  "completeness": "evaluate() refuses, writing nothing, unless every FORECAST row of the evaluation set has a recorded outcome line (SCORED or UNRESOLVED_*); UNRESOLVED rows are dropped from their origin",
+  "dependencies_sha256_at_recording": {
+   "backend/app/forecast/inference.py": "62734e780ed4531b5d5f5fdb1f506bf4fd82349e959a794ea8ee9977ec7284a4",
+   "tools/personal/stack_fwd.py": "a1252893e3ced503668c07f330674f84c1ba0e4ceca8afd40e47f6296f8e98c5",
+   "tools/personal/stack_population.py": "5950f983979fd09be5cc036cdaa83ede58bcc02c9650dc5eebcdc2348656f9f4",
+   "tools/personal/stack_live_inputs.py": "5606efbf5a976b496e6fd0c308e72b3f38c0bf0b173a098f59477f383237e200",
+   "tools/personal/model_input_gate.py": "4e3be8e45c318fcf2669ba925883ca2ddf20edc7d2f56c5d8bfd606598be21b5",
+   "tools/personal/range_iv_shadow.py": "08aaa6019b0e7e0814e1d39b1ce378f4378eb95d80bbbb7a97db2d24ad587c85"
+  },
+  "dependence": "overlapping H20 windows and temporal dependence: block 26 weekly origins; cross-sectional clustering is absorbed by the origin-level statistic (one value per origin)",
+  "sensitivity_reported_not_decisive": [
+   "block 13 and 52",
+   "origins with complete sidecars only vs all evaluable origins"
+  ]
+ },
+ "multiplicity": {
+  "rule": "fixed-sequence gatekeeping: S1 is tested at one-sided 0.025 ONLY IF the registered primary CLAIMS; otherwise S1 is DESCRIPTIVE_ONLY. The primary's 0.025 is untouched and the family-wise error rate stays <= 0.025",
+  "practical_interpretation": "separately from significance and DESCRIPTIVE only: whether the 95% moving-block lower bound exceeds 0.02, a convention (about a third to a half of the 0.04-0.07 realistic IC range), not validated; with about 6 blocks the bound may be anti-conservative; no claim attaches to it",
+  "gate_enforced_in_code": "evaluate() computes the registered primary statistic on the same set and applies decide(); the registered STACK_FWD_v1 evaluation governs the primary verdict",
+  "decision_code": "decide() in tools/personal/stack_fwd_secondary.py"
+ },
+ "evaluation_boundary": {
+  "when": "once, with the primary: after the first 156 counted origins have matured under the exchange calendar (scorer window status OK and exit held) and not before 2029-11-26",
+  "sealed": "evaluate() refuses before the boundary without opening outcomes.ndjson; status shows counts only",
+  "no_interim": "no interim look, no early stop, no repeated testing, no extension for missing comparators"
+ },
+ "power": {
+  "source": "research/stack-fwd-secondary/historical.json (code and data hashes inside); exposed history, planning only",
+  "se_at_156_block26": 0.017280694631829432,
+  "BINDING_s1_alone_actual_test_power": {
+   "partial0.0": 0.011,
+   "partial0.02": 0.167,
+   "partial0.03": 0.297,
+   "partial0.04": 0.541,
+   "partial0.054": 0.811
+  },
+  "BINDING_gatekept_joint_power": {
+   "ic0.05_partial0.054": {
+    "primary_claims": 0.445,
+    "both_claim": 0.442
+   },
+   "ic0.05_partial0.03": {
+    "primary_claims": 0.483,
+    "both_claim": 0.259
+   },
+   "ic0.03_partial0.03": {
+    "primary_claims": 0.176,
+    "both_claim": 0.152
+   },
+   "ic0.04_partial0.04": {
+    "primary_claims": 0.302,
+    "both_claim": 0.287
+   }
+  },
+  "primary_alone_actual_test_power_for_information": {
+   "ic0.03": 0.181,
+   "ic0.04": 0.286,
+   "ic0.05": 0.506
+  },
+  "primary_note": "the simulated power of the REGISTERED primary test at a true IC of 0.05 is below the registration's stated 0.61 (a normal approximation); reported for information only: nothing in the primary is changed or re-benchmarked",
+  "monte_carlo_se_at_most": 0.015811388300841896,
+  "normal_approximation_upper_bound_at_156_alpha_0.025": {
+   "0.01": 0.0835958981257719,
+   "0.02": 0.2111020875920771,
+   "0.03": 0.41140874168644687,
+   "0.04": 0.6386144704564557,
+   "0.054": 0.8779723683262812
+  },
+  "caveats": [
+   "the normal-approximation table is an upper bound: the frozen test is the MAXIMUM of four one-sided p-values (block-t on ~6 blocks)",
+   "the 0.054 is an exposed, design-selected estimate (no shrinkage): the true value is more likely below it",
+   "dependence is taken from 407 overlapping historical origins; 156 prospective origins hold about 6 blocks of 26",
+   "missing sidecars or comparators reduce n (normal rows at n = 130 and 104)",
+   "the variance of a prospective series may differ from the historical one",
+   "the historical label is A1's construction; the prospective target is the RANGE_IV_v1 scorer (independent payoff oracle: 928 agree, 21 disagree of 1,249 compared, 8 Dec 2026), so the 0.054 is not on exactly the same target",
+   "the gate makes S1's chance of a claim no larger than the primary's"
+  ]
+ },
+ "historical_receipt_sha256": "0ca7472ad3eaad9c054057cbf673af83c92e23d9feb5646529759787ceef16d6",
+ "code_sha256": {
+  "stack_fwd_secondary.py": "4fc4848c1cb3ea40990c22c10630759ee05d61eb52afe1f12c2ed7fe90c9402c"
+ },
+ "comparator_binding": "a sidecar is accepted only when the workspace's live rows hash to the issue's input-gate live_feature_sha256, its feature names equal the registered A1 order, its issuers equal the FORECAST records and its momentum equals theirs",
+ "sha256": "ab2be94b59c0e24d621c4d78775bef6607eee7dd9f4929fcdecc0af2f6d52615"
+}

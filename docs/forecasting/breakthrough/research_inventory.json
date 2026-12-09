@@ -1,6 +1,6 @@
 {
  "schema": "TR_RESEARCH_INVENTORY_V2",
- "as_of": "2026-12-09T22:00+05:30",
+ "as_of": "2026-12-09T23:30+05:30",
  "rows": [
   {
    "family": "Matured median vs zero",
@@ -595,6 +595,24 @@
    "result": "band expected net +0.04 pp (MDE80 0.23-0.25; upper bound 0.30-0.31); veto +0.18 / +0.20 pp (MDE80 0.27-0.28; expectation in-sample); 550-790 weekly origins needed for 0.20 pp; post-gate descriptive: band gross change -0.004 pp, net about +0.06 pp",
    "status": "STOP (no policy frozen or scored)",
    "reopen_condition": "a non-exposed sample of >= 550-800 weekly origins, or a mechanism whose outcome-blind expected effect >= its planning MDE"
+  },
+  {
+   "family": "STACK_FWD_v1 analysis note 1 (S1: partial rank association given momentum and liquidity)",
+   "receipt": "prospective-20261209/PROSPECTIVE_20261209.md s1-s3",
+   "target": "prospective secondary, gatekept behind the registered primary",
+   "sample": "the first 156 counted STACK_FWD_v1 origins (0 counted at recording)",
+   "result": "note ab2be94b recorded 2026-12-09 17:20:46Z (0 counted, 0 outcomes); statistic reproduces the historical 0.0542 exactly, live liquidity definition identical; actual-test power 0.81 at 0.054, 0.30 at 0.03; gatekept joint 0.44 / 0.26; comparators captured from the issued workspace (hash-bound)",
+   "status": "PROSPECTIVE_RECORDING (sealed until the primary's boundary)",
+   "reopen_condition": "156 counted STACK_FWD_v1 origins matured, not before 2029-11-26"
+  },
+  {
+   "family": "20 Nov replay discrepancy (max_abs_stack_pp_diff 8.685)",
+   "receipt": "prospective-20261209/PROSPECTIVE_20261209.md s4",
+   "target": "integrity",
+   "sample": "241 LATE STACK_FWD_v1 records of 2026-11-20 (never counted)",
+   "result": "expected original-vs-corrected-semantics difference (live as-of breadth NaN at issue vs corrected in the replay); original semantics reproduce to <= 0.047 pp, rank 0.9999, top-20 20/20; residual attributed by elimination to the announcement-view repair (8 Dec)",
+   "status": "CLOSED (no implementation defect; reporting labelled)",
+   "reopen_condition": "-"
   }
  ],
  "version_note": "v1 (19 families, cycle 1) is preserved as research_inventory_v1_cycle1_20261125.json; v2 adds SLB_A1 and the rating census (21 rows); 22nd row SLB_FEE_A1 added in the evening continuation; 2 Dec 2026 consolidation adds 4 rows (re-scoring, diagnosis, RECENCY_C_A1, operations); the full 107-row crosswalk with execution dispositions is consolidation-20261202/experiment_crosswalk.json; 2 Dec post-consolidation adds 7 rows; 9 Dec 2026 release directive adds 5 rows (population alignment, REV coverage, announcement view, special sessions, price reconstruction + requalification); 9 Dec 2026 continuation adds 4 rows (B2 + L2, robustness diagnostic, COMPLETE_POLICY_20261209, SEED_BAG)"
