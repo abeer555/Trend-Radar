@@ -1,4 +1,18 @@
-**9 December 2026 (latest, release directive) — POPULATION AND COVERAGE AMENDMENTS RECORDED, ANNOUNCEMENT VIEW REPAIRED, PRICE RECONSTRUCTION REQUALIFIED (NOT_DISTINGUISHABLE):**
+**9 December 2026 (latest, evening, continuation directive) — B2 RESEARCH PANEL, COMPLETE POPULATION NOT_DISTINGUISHABLE, SEED_BAG ADOPTED AS RESEARCH DEFAULT (research only; nothing registered, promoted or pushed):**
+- **B2** (`price_reference_b2_20261209.py`, research only): publication-vintage corporate-action ledger, open-gap rule for small multipliers, oracle with 0 unexplained cells. Independent labels L2: labels-v2 is wrong on 15 rows (recorded, not edited).
+  - The pinned B, run 1 and run 2 are untouched.
+- **Population:** 4,529 rows (2.3% of exposed issuance, 70 events) were excluded only by the split/bonus break guard.
+- **Robustness:** all refit instability is in the GBT member; the ridge member is stable. A seed change moves rankings more than a small data correction.
+- **COMPLETE_POLICY_20261209** (`d315c838…`): net top-20 STACK −0.285 [−0.536, −0.038], C −0.059 → NOT_DISTINGUISHABLE.
+- **SEED_BAG** (mean of 5 GBT seeds): ADOPT_AS_RESEARCH_DEFAULT. This is non-inferiority (bag-vs-bag agreement 0.946 / 0.960 against 0.855 / 0.891), not a predictive gain.
+- **Post hoc:** about half of run 2's STACK B − A IC gap is seed noise on both sides.
+- **Comparing learners in research:** use bagged fits or seed replicates. Single-seed differences below about 0.005 IC or 0.3 pp net are noise.
+- **Reviews:** O PASS_WITH_RESIDUALS, M2 PASS, Q3 PASS.
+- **Verification:** backend 4,585 / 4,585. Local backup `20261209T130858Z` restore-tested; off-device BLOCKED.
+- **Next:** Fri 11 Dec 18:30 IST, release §10b plus continuation §8d.
+- See `docs/forecasting/continuation-20261209/CONTINUATION_20261209.md`.
+
+**9 December 2026 (release directive) — POPULATION AND COVERAGE AMENDMENTS RECORDED, ANNOUNCEMENT VIEW REPAIRED, PRICE RECONSTRUCTION REQUALIFIED (NOT_DISTINGUISHABLE):**
 - **Amendments** (journal-anchored, effective from origin 2026-12-11): STACK_FWD v1 amendment 3 `8edeab60…` and v2 amendment 2 `13a9b21f…` (live population = roster AND `panelfeat` eligible); REV_FWD_v1 amendment 1 `17a0bf32…` (coverage policy).
 - **Pinned files — never edit them, or every emit refuses:** `stack_population.py`, `backend/app/forecast/panelfeat.py`, `bhavpanel.py` and `rev_coverage.py`.
 - **Announcement view:** `ann_legacy_view.py` must be CURRENT before STACK emits.

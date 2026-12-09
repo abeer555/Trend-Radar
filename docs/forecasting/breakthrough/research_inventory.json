@@ -1,6 +1,6 @@
 {
  "schema": "TR_RESEARCH_INVENTORY_V2",
- "as_of": "2026-12-09T09:00+05:30",
+ "as_of": "2026-12-09T19:00+05:30",
  "rows": [
   {
    "family": "Matured median vs zero",
@@ -523,7 +523,43 @@
    "result": "MATERIAL (M1-M3); run 2 (98e9385c, final) NOT_DISTINGUISHABLE: STACK -0.0076 [-0.0133,-0.0001], C +0.0028 [-0.0025,+0.0071]; STACK refit sensitivity of the same size; residual: 3 small-multiplier duplicate cells (0 scored rows)",
    "status": "NOT_DISTINGUISHABLE (data-integrity improvement only)",
    "reopen_condition": "a new tool version fixing review M residuals and a new registration"
+  },
+  {
+   "family": "Research price panel B2 + independent labels L2",
+   "receipt": "continuation-20261209/CONTINUATION_20261209.md s1-s3",
+   "target": "historical information validity",
+   "sample": "3,722 Bc files, 2,244 records; 186,774 roster rows; 4,529 newly eligible (B2_ONLY) rows",
+   "result": "publication-vintage ledger, 853 events applied (all published by ex-date); oracle 0 unexplained; L2 agrees with labels-v2 on 99.86%, labels-v2 wrong on 15 rows (recorded, not edited); reviews M2 PASS (delta), O PASS_WITH_RESIDUALS",
+   "status": "IMPLEMENTED (research only; pinned B and run 2 untouched)",
+   "reopen_condition": "-"
+  },
+  {
+   "family": "Learner robustness diagnostic (ROBUST_20261209)",
+   "receipt": "continuation-20261209/CONTINUATION_20261209.md s4",
+   "target": "refit stability",
+   "sample": "22 fits, 407 exposed origins, prediction-to-prediction only",
+   "result": "ridge member stable (1.0000); all instability in the GBT member; seed change 0.854 (STACK) vs 3-cell data correction 0.903; early stopping never stopped (300 iterations); frozen rule chose SEED_BAG",
+   "status": "COMPLETED (choice SEED_BAG)",
+   "reopen_condition": "-"
+  },
+  {
+   "family": "COMPLETE_POLICY_20261209 (recovered population)",
+   "receipt": "continuation-20261209/CONTINUATION_20261209.md s5",
+   "target": "ranking, net top-20",
+   "sample": "407 exposed origins; B2_ONLY 2,245 labelled exposed rows, 70 events",
+   "result": "primary net top-20 P_B2 - P_A: STACK -0.285 [-0.536,-0.038], C -0.059 [-0.293,+0.269] -> NOT_DISTINGUISHABLE; population step unresolved (+-0.25 pp); post hoc: half of run 2's STACK B-A IC gap is the registered A seed draw (3-seed bags: -0.003 to -0.005, n.s.)",
+   "status": "NOT_DISTINGUISHABLE (POST_HOC, exposed)",
+   "reopen_condition": "a never-exposed sample large enough to resolve 0.2 pp"
+  },
+  {
+   "family": "SEED_BAG stability intervention",
+   "receipt": "continuation-20261209/CONTINUATION_20261209.md s4-s5",
+   "target": "refit stability without information loss",
+   "sample": "P_B2 population, 407 exposed origins",
+   "result": "bag vs bag 0.946 / 0.960 (single 0.855 / 0.891); vs data correction 0.962 (0.903); IC +0.0011 / +0.0023, net +0.09 / +0.06 pp, all CIs span 0",
+   "status": "ADOPT_AS_RESEARCH_DEFAULT (non-inferiority; nothing registered)",
+   "reopen_condition": "owner decision on a registration"
   }
  ],
- "version_note": "v1 (19 families, cycle 1) is preserved as research_inventory_v1_cycle1_20261125.json; v2 adds SLB_A1 and the rating census (21 rows); 22nd row SLB_FEE_A1 added in the evening continuation; 2 Dec 2026 consolidation adds 4 rows (re-scoring, diagnosis, RECENCY_C_A1, operations); the full 107-row crosswalk with execution dispositions is consolidation-20261202/experiment_crosswalk.json; 2 Dec post-consolidation adds 7 rows; 9 Dec 2026 release directive adds 5 rows (population alignment, REV coverage, announcement view, special sessions, price reconstruction + requalification)"
+ "version_note": "v1 (19 families, cycle 1) is preserved as research_inventory_v1_cycle1_20261125.json; v2 adds SLB_A1 and the rating census (21 rows); 22nd row SLB_FEE_A1 added in the evening continuation; 2 Dec 2026 consolidation adds 4 rows (re-scoring, diagnosis, RECENCY_C_A1, operations); the full 107-row crosswalk with execution dispositions is consolidation-20261202/experiment_crosswalk.json; 2 Dec post-consolidation adds 7 rows; 9 Dec 2026 release directive adds 5 rows (population alignment, REV coverage, announcement view, special sessions, price reconstruction + requalification); 9 Dec 2026 continuation adds 4 rows (B2 + L2, robustness diagnostic, COMPLETE_POLICY_20261209, SEED_BAG)"
 }

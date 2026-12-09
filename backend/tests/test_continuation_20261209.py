@@ -262,3 +262,36 @@ def test_share_adjusted_volume_trend_removes_the_split_artefact():
     vt_raw = np.log(pd.Series(vol).rolling(21, min_periods=15).mean() / pd.Series(vol).rolling(252, min_periods=200).mean()).to_numpy()
     vt = CT.share_adjusted_volume_trend(adj[None, :], raw[None, :], vol[None, :])[0]
     assert vt_raw[330] > 1.0 and abs(vt[330]) < 1e-12 and np.isfinite(vt).sum() == np.isfinite(vt_raw).sum()
+
+
+def test_complete_policy_decision_rule():
+    """the frozen primary rule: IMPROVES only if both learners' lower bounds > 0, WORSENS only if both upper bounds < 0."""
+    import exp_20261209 as EX
+    rng = np.random.default_rng(0)
+    n = 300
+
+    def D(shift_s, shift_c):
+        base = rng.normal(0, 1, n)
+        return {"P_A:STACK": {"net": base}, "P_A:C": {"net": base}, "P_B2:STACK": {"net": base + shift_s + rng.normal(0, 0.1, n)},
+                "P_B2:C": {"net": base + shift_c + rng.normal(0, 0.1, n)}}
+    assert EX._primary(D(1.0, 1.0))[1] == "POLICY_IMPROVES"
+    assert EX._primary(D(-1.0, -1.0))[1] == "POLICY_WORSENS"
+    assert EX._primary(D(1.0, 0.0))[1] == "NOT_DISTINGUISHABLE"
+    assert EX._primary(D(1.0, -1.0))[1] == "NOT_DISTINGUISHABLE"
+
+
+def test_snapshot_seed_bag_is_the_mean_of_the_seeded_gbts_beside_one_ridge():
+    import snapshot_b2_20261209 as SB
+    rng = np.random.default_rng(1)
+    n_o, per = 60, 40
+    iv = np.repeat(np.arange(n_o), per)
+    Z = rng.normal(size=(n_o * per, 4))
+    meta = pd.DataFrame({"i": iv, "y": Z[:, 0] + rng.normal(0, 1, len(iv))})
+    f_bag, card = SB.fit_once("STACK", Z, meta, n_o + 30, {"max_iter": 20, "early_stopping": True}, seeds=(0, 1))
+    f0, _ = SB.fit_once("STACK", Z, meta, n_o + 30, {"max_iter": 20, "early_stopping": True, "random_state": 0})
+    f1, _ = SB.fit_once("STACK", Z, meta, n_o + 30, {"max_iter": 20, "early_stopping": True, "random_state": 1})
+    q = Z[:50]
+    assert card["gbt_seeds"] == [0, 1] and len(card["gbt_n_iter"]) == 2
+    assert not np.allclose(f0(q), f1(q)) and np.allclose(f_bag(q), 0.5 * (f0(q) + f1(q)))
+    fr, card_r = SB.fit_once("STACK", Z, meta, n_o + 30, {"max_iter": 20, "early_stopping": True})
+    assert card_r["gbt_seeds"] == "registered" and np.allclose(fr(q), f0(q))

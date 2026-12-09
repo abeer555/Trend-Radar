@@ -674,6 +674,33 @@ Evidence: `private-data/research/confirm-repair-20261123/` (scripts, outputs, re
 - (l) Fri 11 Dec run: receipt §10b.
 - (n) Owner decisions in receipt §10c: public push, a new B tool version, 2027 holidays, off-device backup.
 
+**Checkpoint 9 Dec 2026, evening (continuation directive; receipt `continuation-20261209/CONTINUATION_20261209.md`).** Research only. No registered method, journal, pinned file, served snapshot or release result changed. Nothing registered, promoted or pushed.
+
+**B2:**
+- Research price panel `price_reference_b2_20261209.py`: publication-vintage corporate-action ledger, open-gap rule for small multipliers, oracle with 0 unexplained cells.
+- Independent labels L2. Labels-v2 is wrong on 15 rows; recorded, not edited.
+- Complete population: 4,529 rows were excluded only by the split/bonus break guard (2.3% of exposed issuance, 70 economic events).
+
+**Robustness:**
+- All refit instability is in the GBT member; the ridge member is stable.
+- A seed change moves rankings more than a 3-cell data correction.
+- The frozen rule chose SEED_BAG, the mean of 5 GBT seeds.
+
+**COMPLETE_POLICY_20261209** (protocol `d315c838…`, amendment `ce97e73f…`):
+- Net top-20, P_B2 − P_A: STACK −0.285 [−0.536, −0.038], C −0.059 [−0.293, +0.269]. **NOT_DISTINGUISHABLE.** Usefulness not established below about 0.4 pp.
+- SEED_BAG: **ADOPT_AS_RESEARCH_DEFAULT** (non-inferiority). Bag-vs-bag agreement 0.946 / 0.960 against 0.855 / 0.891 for single seeds.
+- Post hoc: about half of run 2's STACK B − A IC gap is seed noise on both sides. Under 3-seed bags the IC gap is −0.003 (not significant); net top-20 stays −0.15 to −0.30 pp.
+
+**Snapshot:** isolated B2 research snapshot for the 8 Dec cutoff (`CON/snapshot-b2/…114440Z`). Parity with the operational snapshot is 1.000. The latest operational-compatible snapshot is still `231247Z`.
+
+**Reviews:** O PASS_WITH_RESIDUALS; M2 PASS (delta); Q3 PASS (two delta rounds).
+
+**Verification:** backend 4,585 / 4,585 (37 new continuation tests); frontend unchanged (33 / 33 at the release). Local backup `20261209T130858Z` restore-tested (22 / 22 families); off-device BLOCKED. Local commits only.
+
+**Queue:**
+- (l) Fri 11 Dec run: release §10b, plus continuation §8d.
+- (n) Owner decisions: release §10c, plus continuation §6 item 6 (a seed-bagged GBT for any future registration).
+
 ## 26. Addendum, 24 Nov 2026 (owner implementation mandate: audit findings I01–I16)
 
 The full receipt is `docs/forecasting/final-plan/IMPLEMENTATION_RECEIPT_20261124.md`. It covers dispositions, the fixture map, the end-to-end proof, the final gates and the verdict.
