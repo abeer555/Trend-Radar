@@ -26,6 +26,7 @@ from app.data.fetcher import (
     ensure_fundamentals,
     get_fundamentals,
     get_price_df,
+    get_ticker_validation_report,
     refresh_prices,
 )
 from app.data.universe import load_universe
@@ -78,8 +79,9 @@ def _run_full_scan_impl(engine, log_id: int) -> dict[str, Any]:
 
     log.info("Starting scan for %d tickers (date=%s)", len(tickers), scan_dt)
 
-    # ── Step 1: Bulk-download prices ──────────────────────────────────────
-    refresh_prices(tickers)
+    # ── Step 1: Refresh OHLCV (NSE Bhavcopy primary + flagged yfinance fallback) ──
+    fetch_summary = refresh_prices(tickers)
+    log.info("Price refresh summary: %s", fetch_summary)
 
     # ── Step 2: Load benchmark for Mansfield RS ───────────────────────────
     from app.config import UNIVERSE
@@ -192,6 +194,9 @@ def _scan_single(
         return
     current_price = float(closes.iloc[-1])
 
+    # ── Price validation & provenance ─────────────────────────────────────
+    val_report = get_ticker_validation_report(ticker, df, engine)
+
     # ── Signals ───────────────────────────────────────────────────────────
     rs_score  = rs_score_to_0_100(rs_rank)
     tt        = compute_trend_template(df, rs_rank)
@@ -254,6 +259,37 @@ def _scan_single(
     # Fundamentals
     fund = get_fundamentals(ticker)
 
+    # ── Fundamental quality gate ──────────────────────────────────────────
+    from app.config import (
+        FUNDAMENTAL_PE_MAX,
+        FUNDAMENTAL_ROE_MIN,
+        FUNDAMENTAL_ROCE_MIN,
+        FUNDAMENTAL_DEBT_EQUITY_MAX,
+        FUNDAMENTAL_PROFIT_GROWTH_MIN,
+        FUNDAMENTAL_SALES_GROWTH_MIN,
+    )
+
+    def _passes(value, threshold, mode: str):
+        """Return True (pass), False (fail), or None (data missing → skip)."""
+        if threshold is None:
+            return True               # criterion disabled in config
+        if value is None:
+            return None               # data unavailable — do not penalise
+        return float(value) < threshold if mode == "below" else float(value) > threshold
+
+    _fund_checks = [
+        _passes(fund.get("pe_ratio"),        FUNDAMENTAL_PE_MAX,            "below"),
+        _passes(fund.get("roe"),             FUNDAMENTAL_ROE_MIN,           "above"),
+        _passes(fund.get("roce"),            FUNDAMENTAL_ROCE_MIN,          "above"),
+        _passes(fund.get("debt_equity"),     FUNDAMENTAL_DEBT_EQUITY_MAX,   "below"),
+        _passes(fund.get("earnings_growth"), FUNDAMENTAL_PROFIT_GROWTH_MIN, "above"),
+        _passes(fund.get("revenue_growth"),  FUNDAMENTAL_SALES_GROWTH_MIN,  "above"),
+    ]
+    # Pass only when at least 4 criteria could be evaluated AND none failed.
+    # Requiring >= 4 prevents sparse-data stocks from passing on 1-2 metrics.
+    _evaluated = [c for c in _fund_checks if c is not None]
+    fundamental_pass = len(_evaluated) >= 4 and all(_evaluated)
+
     # Name / sector from universe info or fundamentals fallback
     name     = (info.name if info else None) or fund.get("name", ticker)
     sector   = (info.sector if info else None) or fund.get("sector", "Unknown")
@@ -277,7 +313,8 @@ def _scan_single(
         "composite_score":         comp.composite_score,
         "rs_rank":                 round(rs_rank, 2),
         "rs_score":                round(rs_score, 2),
-        "momentum_12_1":           mom.momentum_12_1,
+        "momentum_12_1":           (round(mom.momentum_12_1, 4)
+                                    if np.isfinite(mom.momentum_12_1) else None),
         "momentum_12_1_score":     round(mom_12_1_score, 2),
         "trend_template_score":    tt.score,
         "trend_template_pass":     bool(tt.passes),
@@ -285,6 +322,7 @@ def _scan_single(
         "vcp_contractions":        vcp.contractions,
         "vcp_pivot":               vcp.pivot,
         "vcp_score":               vcp.score,
+        "mansfield_stage":         int(mansfield.stage),
         "mansfield_stage2":        bool(mansfield.stage2),
         "mansfield_rs":            mansfield.mansfield_rs,
         "mansfield_score":         mansfield.score,
@@ -321,6 +359,8 @@ def _scan_single(
         "roe":             fund.get("roe"),
         "gross_margin":    fund.get("gross_margin"),
         "market_cap":      fund.get("market_cap"),
+        "roce":            fund.get("roce"),
+        "fundamental_pass": fundamental_pass,
 
         "beta":           fund.get("beta"),
         "volatility":     round(ann_vol, 4) if not np.isnan(ann_vol) else None,
@@ -329,8 +369,12 @@ def _scan_single(
         "suggested_stop": suggested_stop,
         "risk_label":     risk_label,
 
-        "sparkline_json":   json.dumps(sparkline),
-        "top_factors_json": json.dumps(comp.top_factors),
+        "sparkline_json":               json.dumps(sparkline),
+        "top_factors_json":             json.dumps(comp.top_factors),
+        "trend_template_criteria_json": json.dumps({k: bool(v) for k, v in tt.criteria.items()}),
+        "price_source":                 val_report.price_source,
+        "fallback_used":                bool(val_report.fallback_used),
+        "price_warnings_json":          json.dumps(val_report.warnings),
     }
 
     upsert_scan_result(record, engine)

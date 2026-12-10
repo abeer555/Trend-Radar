@@ -21,6 +21,8 @@ class StockInfo(NamedTuple):
     name: str
     sector: str
     industry: str
+    series: str = "EQ"
+    isin: str = ""
 
 
 def load_universe() -> list[StockInfo]:
@@ -52,6 +54,7 @@ def _load_nifty500(csv_path: str) -> list[StockInfo]:
         "Symbol":        "ticker",
         "Company Name":  "name",
         "Industry":      "sector",
+        "Series":        "series",
         "ISIN Code":     "isin",
     }
     df = df.rename(columns={k: v for k, v in col_map.items() if k in df.columns})
@@ -59,19 +62,36 @@ def _load_nifty500(csv_path: str) -> list[StockInfo]:
     results: list[StockInfo] = []
     for _, row in df.iterrows():
         ticker = str(row.get("ticker", "")).strip()
-        if not ticker:
+        if not ticker or ticker == "nan":
             continue
         # Append .NS for yfinance if not already present
         if not ticker.endswith(".NS") and not ticker.endswith(".BO"):
             ticker = ticker + ".NS"
+        series_raw = str(row.get("series", "EQ")).strip()
+        isin_raw   = str(row.get("isin", "")).strip()
         results.append(StockInfo(
             ticker   = ticker,
             name     = str(row.get("name", ticker)).strip(),
             sector   = str(row.get("sector", "Unknown")).strip(),
             industry = str(row.get("industry", row.get("sector", "Unknown"))).strip(),
+            series   = series_raw if series_raw and series_raw != "nan" else "EQ",
+            isin     = isin_raw if isin_raw and isin_raw != "nan" else "",
         ))
     log.info("Loaded %d tickers from Nifty 500 CSV", len(results))
     return results
+
+
+def load_nse_symbol_map() -> dict[str, tuple[str, str, str]]:
+    """
+    Return {ticker_ns: (nse_symbol, series, isin)} for the Nifty 500 universe.
+    """
+    from app.config import NIFTY500_CSV
+    stocks = _load_nifty500(NIFTY500_CSV)
+    mapping: dict[str, tuple[str, str, str]] = {}
+    for s in stocks:
+        sym = s.ticker.removesuffix(".NS").removesuffix(".BO").upper()
+        mapping[s.ticker] = (sym, s.series.upper() or "EQ", s.isin.upper())
+    return mapping
 
 
 # ---------------------------------------------------------------------------

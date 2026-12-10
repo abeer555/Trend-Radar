@@ -47,7 +47,7 @@ function NavLink({ href, children }: { href: string; children: React.ReactNode }
   return (
     <Link
       href={href}
-      className="rounded-md px-3 py-1.5 text-sm text-text-dim transition-colors hover:bg-surface-2 hover:text-text"
+      className="apple-pill px-3.5 py-1.5 text-[13px] font-medium text-text-dim hover:bg-white/[0.08] hover:text-text"
     >
       {children}
     </Link>
@@ -59,14 +59,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${plexSans.variable} ${plexMono.variable}`}>
       <body className="flex min-h-screen flex-col bg-bg font-sans text-text antialiased">
         <OfflineProvider>
-        <nav className="sticky top-0 z-50 border-b border-border/70 bg-surface/70 backdrop-blur-xl backdrop-saturate-150">
+        <nav className="sticky top-0 z-50 [transform:translateZ(0)] border-b border-white/[0.08] bg-[#090b10]/85 backdrop-blur-md shadow-[inset_0_-1px_0_rgba(255,255,255,0.03)]">
           <div className="mx-auto flex h-14 w-full max-w-screen-2xl items-center justify-between gap-3 px-4">
-            <Link href="/" className="flex items-center gap-2.5 shrink-0">
+            <Link href="/" className="group flex items-center gap-2.5 shrink-0 transition-opacity hover:opacity-90">
               <Logo />
               <span className="text-[15px] font-semibold tracking-tightest text-text">
                 TrendRadar
               </span>
-              <span className="hidden rounded-full border border-border bg-surface-2 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted lg:block">
+              <span className="hidden rounded-full border border-white/[0.08] bg-white/[0.05] px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted lg:block">
                 Momentum
               </span>
             </Link>
@@ -75,7 +75,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <RefreshControl />
               <CommandPalette />
 
-              <div className="hidden items-center gap-1 border-l border-border pl-2 md:flex">
+              <div className="hidden items-center gap-0.5 border-l border-white/[0.08] pl-2.5 md:flex">
                 <NavLink href="/">Leaderboard</NavLink>
                 <NavLink href="/sectors">Sectors</NavLink>
                 <NavLink href="/compare">Compare</NavLink>
@@ -84,10 +84,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
               <Link
                 href="/watchlist"
-                className="inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-sm text-text-dim transition-colors hover:bg-surface-2 hover:text-gold"
+                className="apple-pill inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium text-text-dim hover:bg-white/[0.08] hover:text-gold"
                 title="Your watchlist"
               >
-                <Star className="h-4 w-4" />
+                <Star className="h-3.5 w-3.5" />
                 <span className="hidden xl:inline">Watchlist</span>
               </Link>
 
@@ -95,7 +95,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 href={REPO_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-text-dim transition-colors hover:bg-surface-2 hover:text-text"
+                className="apple-pill inline-flex items-center justify-center p-2 text-text-dim hover:bg-white/[0.08] hover:text-text"
                 title="View source on GitHub"
               >
                 <Github className="h-4 w-4" />

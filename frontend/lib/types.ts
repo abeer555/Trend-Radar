@@ -15,6 +15,7 @@ export interface LeaderboardRow {
   week52_high:          number | null;
   week52_low:           number | null;
   high_proximity:       number | null;
+  fundamental_pass:     boolean | null;
   sparkline:            number[];
   scan_date:            string | null;
 }
@@ -39,6 +40,7 @@ export interface StockDetail {
   vcp_contractions:     number | null;
   vcp_pivot:            number | null;
   vcp_score:            number | null;
+  mansfield_stage?:     number | null;
   mansfield_stage2:     boolean | null;
   mansfield_rs:         number | null;
   mansfield_score:      number | null;
@@ -82,6 +84,8 @@ export interface StockDetail {
   earnings_growth:      number | null;
   debt_equity:          number | null;
   roe:                  number | null;
+  roce:                 number | null;
+  fundamental_pass:     boolean | null;
   gross_margin:         number | null;
   market_cap:           number | null;
 

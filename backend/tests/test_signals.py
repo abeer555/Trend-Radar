@@ -224,6 +224,11 @@ class TestVCP:
         if res.detected:
             assert res.pivot is not None and res.pivot > 0
 
+    def test_downtrend_below_ma150_no_vcp(self):
+        df = _make_trending_df(n=220, trend=-0.002)
+        res = compute_vcp(df)
+        assert not res.detected
+
 
 # ---------------------------------------------------------------------------
 # Mansfield tests
@@ -283,6 +288,11 @@ class TestMomentum:
         res = compute_momentum(pd.DataFrame())
         assert res.momentum_12_1 == 0.0
 
+    def test_short_history_returns_nan(self):
+        df = _make_trending_df(n=100, trend=0.001)
+        res = compute_momentum(df)
+        assert np.isnan(res.momentum_12_1)
+
 
 # ---------------------------------------------------------------------------
 # Frog-in-Pan tests
@@ -339,6 +349,22 @@ class TestVolume:
 
     def test_score_range(self):
         df  = _make_trending_df()
+        res = compute_volume(df)
+        assert 0.0 <= res.score <= 100.0
+
+    def test_pocket_pivot_blocked_in_deep_downtrend(self):
+        df = _make_trending_df(n=100, trend=-0.01, noise=0.001)
+        # Small bounce in a deep downtrend with high volume should not fire pocket pivot
+        df.iloc[-1, df.columns.get_loc("Close")] = df["Close"].iloc[-2] * 1.01
+        df.iloc[-1, df.columns.get_loc("Volume")] = df["Volume"].iloc[-11:].max() * 3
+        res = compute_volume(df)
+        assert not res.pocket_pivot
+
+    def test_nan_close_with_valid_volume_does_not_crash(self):
+        df = _make_trending_df(n=60, trend=0.002)
+        # Up-day on bar -2, then partial latest bar with NaN Close and valid Volume
+        df.iloc[-2, df.columns.get_loc("Close")] = df["Close"].iloc[-3] * 1.02
+        df.iloc[-1, df.columns.get_loc("Close")] = float("nan")
         res = compute_volume(df)
         assert 0.0 <= res.score <= 100.0
 

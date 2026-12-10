@@ -30,7 +30,7 @@ export default function CompositeScore({ stock }: Props) {
   const tops  = stock.top_factors ?? [];
 
   return (
-    <div className="rounded-lg border border-border bg-surface p-4">
+    <div className="apple-card p-5">
       <div className="mb-4 flex items-center justify-between">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">Composite Score</h3>
         <span className={clsx("text-4xl font-bold tabular-nums", scoreColor(score))}>

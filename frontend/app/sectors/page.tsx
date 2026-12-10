@@ -80,7 +80,7 @@ export default function SectorsPage() {
           <p className="text-sm text-muted">No sector data yet — run a scan first.</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
+        <div className="apple-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>

@@ -9,6 +9,7 @@ allow easy inspection from sqlite3 CLI.
 from __future__ import annotations
 
 import json
+import math
 import os
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -61,13 +62,18 @@ metadata = MetaData()
 daily_prices = Table(
     "daily_prices",
     metadata,
-    Column("ticker",  String, primary_key=True),
-    Column("date",    Date,   primary_key=True),
-    Column("open",    Float),
-    Column("high",    Float),
-    Column("low",     Float),
-    Column("close",   Float),
-    Column("volume",  Float),
+    Column("ticker",          String, primary_key=True),
+    Column("date",            Date,   primary_key=True),
+    Column("open",            Float),
+    Column("high",            Float),
+    Column("low",             Float),
+    Column("close",           Float),
+    Column("volume",          Float),
+    Column("raw_close",       Float),
+    Column("prev_close",      Float),
+    Column("adj_factor",      Float,   default=1.0),
+    Column("source",          String,  default="yfinance"),
+    Column("price_validated", Boolean, default=True),
 )
 
 scan_results = Table(
@@ -96,6 +102,7 @@ scan_results = Table(
     Column("vcp_contractions",        Integer),
     Column("vcp_pivot",               Float),
     Column("vcp_score",               Float),
+    Column("mansfield_stage",         Integer),
     Column("mansfield_stage2",        Boolean),
     Column("mansfield_rs",            Float),
     Column("mansfield_score",         Float),
@@ -132,6 +139,8 @@ scan_results = Table(
     Column("roe",             Float),
     Column("gross_margin",    Float),
     Column("market_cap",      Float),
+    Column("roce",             Float),
+    Column("fundamental_pass", Boolean),
     # Risk
     Column("beta",            Float),
     Column("volatility",      Float),
@@ -143,6 +152,12 @@ scan_results = Table(
     Column("sparkline_json",  Text),
     # Top contributing factors — JSON list of {factor, score, weight}
     Column("top_factors_json", Text),
+    # Trend template criteria — JSON dict of {criterion_key: bool}
+    Column("trend_template_criteria_json", Text),
+    # Data provenance & validation flags
+    Column("price_source",        String),
+    Column("fallback_used",       Boolean),
+    Column("price_warnings_json", Text),
 )
 
 fundamentals_cache = Table(
@@ -163,6 +178,7 @@ fundamentals_cache = Table(
     Column("gross_margin",   Float),
     Column("market_cap",     Float),
     Column("beta",           Float),
+    Column("roce",           Float),
 )
 
 scan_log = Table(
@@ -174,6 +190,28 @@ scan_log = Table(
     Column("tickers_scanned", Integer),
     Column("status",        String),   # running / completed / failed
     Column("error_message", Text),
+)
+
+nse_calendar = Table(
+    "nse_calendar",
+    metadata,
+    Column("date",          Date,     primary_key=True),
+    Column("status",        String,   nullable=False),  # fetched | holiday | unavailable
+    Column("rows_ingested", Integer,  default=0),
+    Column("updated_at",    DateTime),
+)
+
+corporate_actions = Table(
+    "corporate_actions",
+    metadata,
+    Column("id",          Integer, primary_key=True, autoincrement=True),
+    Column("ticker",      String,  nullable=False),
+    Column("ex_date",     Date,    nullable=False),
+    Column("action_type", String,  nullable=False),   # split | bonus | dividend
+    Column("ratio",       Float,   nullable=False),   # price multiplier for date < ex_date
+    Column("subject",     Text),
+    Column("source",      String,  default="nse_api"),
+    Column("applied",     Boolean, default=False),
 )
 
 
@@ -193,6 +231,31 @@ def _ensure_schema(engine: Engine) -> None:
             "CREATE UNIQUE INDEX IF NOT EXISTS uq_scan_ticker_date "
             "ON scan_results (ticker, scan_date)"
         ))
+        conn.execute(text(
+            "CREATE UNIQUE INDEX IF NOT EXISTS uq_corp_action "
+            "ON corporate_actions (ticker, ex_date, action_type)"
+        ))
+        # Idempotent column migrations — SQLite does not support IF NOT EXISTS
+        # for ALTER TABLE ADD COLUMN, so we swallow the duplicate-column error.
+        for _tbl, _col, _typedef in [
+            ("daily_prices",       "raw_close",                    "REAL"),
+            ("daily_prices",       "prev_close",                   "REAL"),
+            ("daily_prices",       "adj_factor",                   "REAL DEFAULT 1.0"),
+            ("daily_prices",       "source",                       "TEXT DEFAULT 'yfinance'"),
+            ("daily_prices",       "price_validated",              "INTEGER DEFAULT 1"),
+            ("scan_results",       "roce",                         "REAL"),
+            ("scan_results",       "fundamental_pass",             "INTEGER"),
+            ("scan_results",       "mansfield_stage",              "INTEGER"),
+            ("scan_results",       "trend_template_criteria_json", "TEXT"),
+            ("scan_results",       "price_source",                 "TEXT"),
+            ("scan_results",       "fallback_used",                "INTEGER"),
+            ("scan_results",       "price_warnings_json",          "TEXT"),
+            ("fundamentals_cache", "roce",                         "REAL"),
+        ]:
+            try:
+                conn.execute(text(f"ALTER TABLE {_tbl} ADD COLUMN {_col} {_typedef}"))
+            except Exception:
+                pass  # column already exists — harmless
         conn.commit()
 
 
@@ -200,32 +263,363 @@ def _ensure_schema(engine: Engine) -> None:
 # Price helpers
 # ---------------------------------------------------------------------------
 
-def upsert_prices(ticker: str, df: pd.DataFrame, engine: Engine) -> None:
-    """Insert or replace OHLCV rows for a given ticker."""
-    if df.empty:
-        return
+def _finite_pos(val: Any) -> float | None:
+    if val is None:
+        return None
+    try:
+        f = float(val)
+    except (TypeError, ValueError):
+        return None
+    return f if math.isfinite(f) and f > 0.0 else None
+
+
+def _finite_nonneg(val: Any) -> float:
+    if val is None:
+        return 0.0
+    try:
+        f = float(val)
+    except (TypeError, ValueError):
+        return 0.0
+    return f if math.isfinite(f) and f >= 0.0 else 0.0
+
+
+def upsert_prices(
+    ticker: str,
+    df: pd.DataFrame,
+    engine: Engine,
+    source: str = "yfinance",
+    overwrite_bhavcopy: bool = False,
+) -> int:
+    """
+    Insert or replace validated OHLCV rows for a given ticker.
+    Rows with missing/non-positive Close are rejected.
+    When `source != 'nse_bhavcopy'` and `overwrite_bhavcopy=False`, existing
+    `nse_bhavcopy` rows for the same date are preserved so yfinance fallback
+    only fills missing dates.
+    Returns number of rows written.
+    """
+    if df is None or df.empty:
+        return 0
+
+    bhav_dates: set[date] = set()
+    if source != "nse_bhavcopy" and not overwrite_bhavcopy:
+        with engine.connect() as conn:
+            existing = conn.execute(
+                text(
+                    "SELECT date FROM daily_prices "
+                    "WHERE ticker = :t AND source = 'nse_bhavcopy'"
+                ),
+                {"t": ticker},
+            ).fetchall()
+        for (dt_val,) in existing:
+            if dt_val is not None:
+                bhav_dates.add(date.fromisoformat(dt_val) if isinstance(dt_val, str) else dt_val)
+
     records = []
     for dt, row in df.iterrows():
+        row_dt = dt.date() if hasattr(dt, "date") else dt
+        if row_dt in bhav_dates:
+            continue
+        c = _finite_pos(row.get("Close"))
+        if c is None:
+            continue  # reject partial/corrupt bars with missing Close
+        o = _finite_pos(row.get("Open")) or c
+        h = _finite_pos(row.get("High")) or max(o, c)
+        l = _finite_pos(row.get("Low")) or min(o, c)
+        if h < l:
+            continue
+        h = max(h, o, c)
+        l = min(l, o, c)
+        v = _finite_nonneg(row.get("Volume"))
+        prev_c = _finite_pos(row.get("PrevClose"))
+        raw_c = _finite_pos(row.get("RawClose")) or c
+        adj_f = _finite_pos(row.get("AdjFactor")) or 1.0
         records.append({
-            "ticker": ticker,
-            "date":   dt.date() if hasattr(dt, "date") else dt,
-            "open":   float(row.get("Open", 0) or 0),
-            "high":   float(row.get("High", 0) or 0),
-            "low":    float(row.get("Low", 0) or 0),
-            "close":  float(row.get("Close", 0) or 0),
-            "volume": float(row.get("Volume", 0) or 0),
+            "ticker":          ticker,
+            "date":            row_dt,
+            "open":            o,
+            "high":            h,
+            "low":             l,
+            "close":           c,
+            "volume":          v,
+            "raw_close":       raw_c,
+            "prev_close":      prev_c,
+            "adj_factor":      adj_f,
+            "source":          source,
+            "price_validated": True,
         })
+
+    if not records:
+        return 0
+
     with engine.connect() as conn:
-        # SQLite REPLACE INTO handles upsert
         conn.execute(
             text(
                 "INSERT OR REPLACE INTO daily_prices "
-                "(ticker, date, open, high, low, close, volume) "
-                "VALUES (:ticker, :date, :open, :high, :low, :close, :volume)"
+                "(ticker, date, open, high, low, close, volume, raw_close, "
+                "prev_close, adj_factor, source, price_validated) "
+                "VALUES (:ticker, :date, :open, :high, :low, :close, :volume, "
+                ":raw_close, :prev_close, :adj_factor, :source, :price_validated)"
             ),
             records,
         )
         conn.commit()
+    return len(records)
+
+
+def upsert_bhavcopy_records(records: list[dict[str, Any]], engine: Engine) -> int:
+    """
+    Batch-insert validated NSE Bhavcopy OHLCV rows in a single transaction.
+    Automatically applies any already-applied corporate actions with ex_date > row.date
+    so late/backfilled Bhavcopy dates remain on the adjusted price scale.
+    """
+    if not records:
+        return 0
+
+    # Fetch already-applied corporate actions to adjust historical inserts consistently
+    applied_by_ticker: dict[str, list[tuple[date, str, float]]] = {}
+    with engine.connect() as conn:
+        ca_rows = conn.execute(
+            text(
+                "SELECT ticker, ex_date, action_type, ratio "
+                "FROM corporate_actions WHERE applied = 1"
+            )
+        ).fetchall()
+    for t, ex_dt, atype, ratio in ca_rows:
+        dt_parsed = date.fromisoformat(ex_dt) if isinstance(ex_dt, str) else ex_dt
+        applied_by_ticker.setdefault(t, []).append((dt_parsed, str(atype), float(ratio)))
+
+    prepared: list[dict[str, Any]] = []
+    for rec in records:
+        row_dt = rec["date"]
+        if isinstance(row_dt, str):
+            row_dt = date.fromisoformat(row_dt)
+        ticker = rec["ticker"]
+        price_mult = 1.0
+        vol_mult = 1.0
+        for ex_dt, atype, ratio in applied_by_ticker.get(ticker, ()):
+            if ex_dt > row_dt and ratio > 0:
+                price_mult *= ratio
+                if atype in ("split", "bonus"):
+                    vol_mult /= ratio
+
+        raw_c = float(rec["close"])
+        prepared.append({
+            "ticker":          ticker,
+            "date":            row_dt,
+            "open":            round(float(rec["open"]) * price_mult, 4),
+            "high":            round(float(rec["high"]) * price_mult, 4),
+            "low":             round(float(rec["low"]) * price_mult, 4),
+            "close":           round(raw_c * price_mult, 4),
+            "volume":          round(float(rec.get("volume", 0.0)) * vol_mult, 2),
+            "raw_close":       raw_c,
+            "prev_close":      rec.get("prev_close"),
+            "adj_factor":      round(price_mult, 8),
+            "source":          "nse_bhavcopy",
+            "price_validated": bool(rec.get("price_validated", True)),
+        })
+
+    with engine.connect() as conn:
+        conn.execute(
+            text(
+                "INSERT OR REPLACE INTO daily_prices "
+                "(ticker, date, open, high, low, close, volume, raw_close, "
+                "prev_close, adj_factor, source, price_validated) "
+                "VALUES (:ticker, :date, :open, :high, :low, :close, :volume, "
+                ":raw_close, :prev_close, :adj_factor, :source, :price_validated)"
+            ),
+            prepared,
+        )
+        conn.commit()
+    return len(prepared)
+
+
+def get_nse_calendar_map(engine: Engine, start_date: date, end_date: date) -> dict[date, str]:
+    with engine.connect() as conn:
+        rows = conn.execute(
+            text(
+                "SELECT date, status FROM nse_calendar "
+                "WHERE date >= :s AND date <= :e"
+            ),
+            {"s": start_date, "e": end_date},
+        ).fetchall()
+    out: dict[date, str] = {}
+    for dt_val, status in rows:
+        dt = date.fromisoformat(dt_val) if isinstance(dt_val, str) else dt_val
+        out[dt] = str(status)
+    return out
+
+
+def record_nse_calendar(dt: date, status: str, rows_ingested: int, engine: Engine) -> None:
+    with engine.connect() as conn:
+        conn.execute(
+            text(
+                "INSERT OR REPLACE INTO nse_calendar (date, status, rows_ingested, updated_at) "
+                "VALUES (:d, :s, :n, :ts)"
+            ),
+            {
+                "d": dt,
+                "s": status,
+                "n": int(rows_ingested),
+                "ts": datetime.now(timezone.utc).replace(tzinfo=None),
+            },
+        )
+        conn.commit()
+
+
+def get_ticker_source_stats(ticker: str, engine: Engine, days: int = 380) -> dict[str, Any]:
+    """Return counts and latest date per price source for `ticker`."""
+    with engine.connect() as conn:
+        rows = conn.execute(
+            text(
+                "SELECT source, COUNT(*), MAX(date) "
+                "FROM ("
+                "  SELECT source, date FROM daily_prices "
+                "  WHERE ticker = :t ORDER BY date DESC LIMIT :n"
+                ") "
+                "GROUP BY source"
+            ),
+            {"t": ticker, "n": days},
+        ).fetchall()
+    by_source: dict[str, dict[str, Any]] = {}
+    total = 0
+    for src, cnt, max_dt in rows:
+        key = src or "yfinance"
+        by_source[key] = {"count": int(cnt), "max_date": str(max_dt) if max_dt else None}
+        total += int(cnt)
+    return {"total": total, "by_source": by_source}
+
+
+def get_latest_bhavcopy_date(engine: Engine, ticker: str | None = None) -> date | None:
+    sql = "SELECT MAX(date) FROM daily_prices WHERE source = 'nse_bhavcopy'"
+    params: dict[str, Any] = {}
+    if ticker is not None:
+        sql += " AND ticker = :t"
+        params["t"] = ticker
+    with engine.connect() as conn:
+        row = conn.execute(text(sql), params).fetchone()
+    val = row[0] if row else None
+    if val is None:
+        return None
+    return date.fromisoformat(val) if isinstance(val, str) else val
+
+
+def record_corporate_actions(actions: list[dict[str, Any]], engine: Engine) -> int:
+    """Insert newly discovered corporate actions (ignoring duplicates)."""
+    if not actions:
+        return 0
+    inserted = 0
+    with engine.connect() as conn:
+        for act in actions:
+            res = conn.execute(
+                text(
+                    "INSERT OR IGNORE INTO corporate_actions "
+                    "(ticker, ex_date, action_type, ratio, subject, source, applied) "
+                    "VALUES (:ticker, :ex_date, :action_type, :ratio, :subject, :source, 0)"
+                ),
+                {
+                    "ticker":      act["ticker"],
+                    "ex_date":     act["ex_date"],
+                    "action_type": act["action_type"],
+                    "ratio":       float(act["ratio"]),
+                    "subject":     act.get("subject", ""),
+                    "source":      act.get("source", "nse_api"),
+                },
+            )
+            inserted += res.rowcount or 0
+        conn.commit()
+    return inserted
+
+
+def get_pending_corporate_actions(engine: Engine) -> list[dict[str, Any]]:
+    with engine.connect() as conn:
+        rows = conn.execute(
+            text(
+                "SELECT id, ticker, ex_date, action_type, ratio, subject, source "
+                "FROM corporate_actions WHERE applied = 0 ORDER BY ex_date ASC, id ASC"
+            )
+        ).mappings().fetchall()
+    return [dict(r) for r in rows]
+
+
+def get_corporate_action_dates(ticker: str, engine: Engine) -> set[date]:
+    with engine.connect() as conn:
+        rows = conn.execute(
+            text("SELECT ex_date FROM corporate_actions WHERE ticker = :t"),
+            {"t": ticker},
+        ).fetchall()
+    out: set[date] = set()
+    for (d,) in rows:
+        if d is not None:
+            out.add(date.fromisoformat(d) if isinstance(d, str) else d)
+    return out
+
+
+def apply_single_corporate_action(
+    action_id: int,
+    ticker: str,
+    ex_date: date,
+    action_type: str,
+    ratio: float,
+    engine: Engine,
+) -> int:
+    """
+    Backward-adjust all `nse_bhavcopy` rows strictly before `ex_date` (and mark
+    the action applied). Also adjusts pre-ex_date `yfinance` rows if the newest
+    cached `yfinance` row predates `ex_date` (avoiding double-adjustment).
+    """
+    if ratio <= 0 or not math.isfinite(ratio):
+        with engine.connect() as conn:
+            conn.execute(
+                text("UPDATE corporate_actions SET applied = 1 WHERE id = :id"),
+                {"id": action_id},
+            )
+            conn.commit()
+        return 0
+
+    vol_mult = (1.0 / ratio) if action_type in ("split", "bonus") else 1.0
+    updated = 0
+    with engine.connect() as conn:
+        res1 = conn.execute(
+            text(
+                "UPDATE daily_prices "
+                "SET open = open * :r, high = high * :r, low = low * :r, "
+                "    close = close * :r, volume = volume * :vm, "
+                "    adj_factor = COALESCE(adj_factor, 1.0) * :r "
+                "WHERE ticker = :t AND date < :ex AND source = 'nse_bhavcopy'"
+            ),
+            {"r": ratio, "vm": vol_mult, "t": ticker, "ex": ex_date},
+        )
+        updated += res1.rowcount or 0
+
+        # Only adjust yfinance rows if we have no post-ex-date yfinance rows
+        # (since post-ex-date yfinance downloads with auto_adjust=True are already adjusted).
+        yf_after = conn.execute(
+            text(
+                "SELECT COUNT(*) FROM daily_prices "
+                "WHERE ticker = :t AND date >= :ex AND source = 'yfinance'"
+            ),
+            {"t": ticker, "ex": ex_date},
+        ).fetchone()
+        if yf_after and (yf_after[0] or 0) == 0:
+            res2 = conn.execute(
+                text(
+                    "UPDATE daily_prices "
+                    "SET open = open * :r, high = high * :r, low = low * :r, "
+                    "    close = close * :r, volume = volume * :vm, "
+                    "    adj_factor = COALESCE(adj_factor, 1.0) * :r "
+                    "WHERE ticker = :t AND date < :ex AND source = 'yfinance'"
+                ),
+                {"r": ratio, "vm": vol_mult, "t": ticker, "ex": ex_date},
+            )
+            updated += res2.rowcount or 0
+
+        conn.execute(
+            text("UPDATE corporate_actions SET ratio = :r, applied = 1 WHERE id = :id"),
+            {"r": ratio, "id": action_id},
+        )
+        conn.commit()
+    return updated
 
 
 def load_prices(ticker: str, engine: Engine, days: int = 380) -> pd.DataFrame:
@@ -287,6 +681,7 @@ def load_leaderboard(
     min_rs: float | None = None,
     trend_template: bool | None = None,
     vcp: bool | None = None,
+    fundamental: bool | None = None,
     sort_by: str = "composite_score",
     descending: bool = True,
     limit: int = 100,
@@ -324,6 +719,8 @@ def load_leaderboard(
         where_clauses.append("trend_template_pass = 1")
     if vcp is True:
         where_clauses.append("vcp_detected = 1")
+    if fundamental is True:
+        where_clauses.append("fundamental_pass = 1")
 
     order = "DESC" if descending else "ASC"
     sql = (

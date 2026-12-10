@@ -20,13 +20,25 @@ NIFTY500_CSV = "data/nifty500.csv"
 SP500_CSV    = "data/sp500.csv"   # fetched from Wikipedia on first run
 
 # ---------------------------------------------------------------------------
-# Data / caching
+# Data / caching / price sources
 # ---------------------------------------------------------------------------
 SQLITE_DB_PATH   = os.environ.get("SQLITE_DB_PATH", "market_predictor.db")
 PRICE_HISTORY_DAYS = 380                   # enough for 52-wk + MA200 + buffer
 YFINANCE_CHUNK   = 50                      # tickers per bulk-download call
 YFINANCE_THREADS = 4                       # parallel download threads
 FUNDAMENTALS_CACHE_DAYS = 3               # re-fetch fundamentals every N days
+
+# Primary OHLCV source for Indian equities ("nse_bhavcopy" or "yfinance").
+# When UNIVERSE == "nifty500", official NSE Bhavcopy is used first and yfinance
+# is retained strictly as a flagged fallback for missing dates / tickers.
+PRICE_SOURCE_PRIMARY: Literal["nse_bhavcopy", "yfinance"] = os.environ.get(  # type: ignore[assignment]
+    "PRICE_SOURCE_PRIMARY", "nse_bhavcopy"
+)
+NSE_REQUEST_DELAY_SEC = float(os.environ.get("NSE_REQUEST_DELAY_SEC", "0.35"))
+NSE_HTTP_TIMEOUT_SEC  = float(os.environ.get("NSE_HTTP_TIMEOUT_SEC", "15.0"))
+NSE_MAX_RETRIES       = int(os.environ.get("NSE_MAX_RETRIES", "2"))
+PRICE_VALIDATION_MAX_DAILY_JUMP = float(os.environ.get("PRICE_VALIDATION_MAX_DAILY_JUMP", "0.50"))
+PRICE_VALIDATION_PREV_CLOSE_TOL = float(os.environ.get("PRICE_VALIDATION_PREV_CLOSE_TOL", "0.02"))
 
 # ---------------------------------------------------------------------------
 # Composite score weights  (must sum to 1.0)
@@ -106,6 +118,18 @@ ATR_STOP_MULTIPLIER       = 2.0     # stop-loss = price − (ATR_MULTIPLIER × A
 # Risk label thresholds (based on annualised volatility)
 RISK_LOW_VOL_THRESHOLD    = 0.20    # < 20 % vol → Low
 RISK_MED_VOL_THRESHOLD    = 0.35    # < 35 % vol → Medium (else High)
+
+# ---------------------------------------------------------------------------
+# Fundamental quality gate
+# ---------------------------------------------------------------------------
+# Stocks that satisfy ALL these criteria earn the "fundamental_pass" badge.
+# Set any threshold to None to disable that particular criterion.
+FUNDAMENTAL_PE_MAX           = 30      # P/E ratio below 30
+FUNDAMENTAL_ROE_MIN          = 0.15    # ROE above 15 %  (stored as fraction)
+FUNDAMENTAL_ROCE_MIN         = 0.15    # ROCE above 15 % (stored as fraction)
+FUNDAMENTAL_DEBT_EQUITY_MAX  = 1.0     # Debt-to-equity below 1
+FUNDAMENTAL_PROFIT_GROWTH_MIN = 0.10   # Profit (earnings) growth above 10 %
+FUNDAMENTAL_SALES_GROWTH_MIN  = 0.10   # Sales (revenue) growth above 10 %
 
 # ---------------------------------------------------------------------------
 # Mansfield / Stage Analysis

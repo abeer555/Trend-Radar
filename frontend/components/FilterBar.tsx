@@ -14,11 +14,12 @@ export interface Filters {
   vcp:      boolean;
   volumeSurge:    boolean;
   minProximity: string; // "" | "0.85"  (fraction of 52-wk range)
+  fundamental:  boolean;
 }
 
 export const EMPTY_FILTERS: Filters = {
   query: "", sector: "", minRS: "", minPrice: "", tt: false, vcp: false,
-  volumeSurge: false, minProximity: "",
+  volumeSurge: false, minProximity: "", fundamental: false,
 };
 
 /** Screener presets — pre-filled filter combos shareable via the URL. */
@@ -59,6 +60,12 @@ export const PRESETS: Array<{ key: string; label: string; icon: React.ReactNode;
     icon:  <TrendingUp className="h-3.5 w-3.5" />,
     apply: { ...EMPTY_FILTERS, minRS: "90" },
   },
+  {
+    key:   "quality",
+    label: "Quality stocks",
+    icon:  <Sparkles className="h-3.5 w-3.5" />,
+    apply: { ...EMPTY_FILTERS, fundamental: true },
+  },
 ];
 
 const RS_OPTS = ["50", "70", "80", "90"].map(v => ({
@@ -78,6 +85,7 @@ interface Props {
   /** How many rows would match each toggle, given the other active filters. */
   ttCount:  number;
   vcpCount: number;
+  fundamentalCount: number;
 }
 
 function TogglePill({
@@ -90,10 +98,10 @@ function TogglePill({
       type="button"
       onClick={onClick}
       className={clsx(
-        "flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium transition-colors",
+        "apple-pill flex h-9 items-center gap-2 border px-3.5 text-sm font-medium",
         active
-          ? "border-accent/50 bg-accent/10 text-accent"
-          : "border-border bg-surface-2 text-text-dim hover:border-border-strong hover:text-text"
+          ? "border-accent/50 bg-accent/15 text-accent shadow-[0_0_16px_rgba(10,132,255,0.15)]"
+          : "border-white/[0.08] bg-white/[0.04] text-text-dim hover:border-white/[0.16] hover:bg-white/[0.08] hover:text-text"
       )}
     >
       <span
@@ -131,7 +139,7 @@ function Chip({ onClear, children }: { onClear: () => void; children: React.Reac
 }
 
 export default function FilterBar({
-  filters, onChange, sectors, shown, total, ttCount, vcpCount,
+  filters, onChange, sectors, shown, total, ttCount, vcpCount, fundamentalCount,
 }: Props) {
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -152,7 +160,7 @@ export default function FilterBar({
 
   const hasChips =
     !!filters.sector || !!filters.minRS || !!filters.minPrice || filters.tt || filters.vcp
-    || filters.volumeSurge || !!filters.minProximity;
+    || filters.volumeSurge || !!filters.minProximity || filters.fundamental;
   const hasAny = hasChips || !!filters.query;
 
   /** Which preset (if any) exactly matches the current filters. */
@@ -166,7 +174,8 @@ export default function FilterBar({
       merged.tt          === filters.tt &&
       merged.vcp         === filters.vcp &&
       merged.volumeSurge === filters.volumeSurge &&
-      merged.minProximity === filters.minProximity
+      merged.minProximity === filters.minProximity &&
+      merged.fundamental  === filters.fundamental
     );
   })?.key ?? null;
 
@@ -182,10 +191,10 @@ export default function FilterBar({
               type="button"
               onClick={() => onChange({ ...filters, ...p.apply })}
               className={clsx(
-                "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
+                "apple-pill inline-flex h-8 items-center gap-1.5 border px-3.5 text-xs font-medium",
                 isActive
-                  ? "border-accent/60 bg-accent/15 text-accent"
-                  : "border-border bg-surface-2 text-text-dim hover:border-border-strong hover:text-text",
+                  ? "border-accent/60 bg-accent/20 text-accent shadow-[0_0_16px_rgba(10,132,255,0.18)]"
+                  : "border-white/[0.08] bg-white/[0.04] text-text-dim hover:border-white/[0.16] hover:bg-white/[0.08] hover:text-text",
               )}
             >
               {p.icon}
@@ -195,7 +204,7 @@ export default function FilterBar({
         })}
       </div>
 
-      <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 shadow-card">
+      <div className="apple-card flex flex-col gap-3 p-3.5">
         <div className="flex flex-wrap items-center gap-2">
         {/* Search */}
         <div className="relative w-full sm:w-64">
@@ -257,6 +266,9 @@ export default function FilterBar({
         <TogglePill active={filters.volumeSurge} onClick={() => set({ volumeSurge: !filters.volumeSurge })} count={-1}>
           Volume surge
         </TogglePill>
+        <TogglePill active={filters.fundamental} onClick={() => set({ fundamental: !filters.fundamental })} count={fundamentalCount}>
+          Quality ✓
+        </TogglePill>
 
         <Select
           value={filters.minProximity}
@@ -291,6 +303,7 @@ export default function FilterBar({
           {filters.tt  && <Chip onClear={() => set({ tt: false })}>Trend Template</Chip>}
           {filters.vcp && <Chip onClear={() => set({ vcp: false })}>VCP Setup</Chip>}
           {filters.volumeSurge && <Chip onClear={() => set({ volumeSurge: false })}>Volume surge</Chip>}
+          {filters.fundamental && <Chip onClear={() => set({ fundamental: false })}>Quality ✓</Chip>}
           {hasAny && (
             <button
               type="button"

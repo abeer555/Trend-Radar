@@ -58,7 +58,7 @@ function SortIcon({ active, dir }: { active: boolean; dir: SortDir }) {
 }
 
 const TH_BASE =
-  "sticky top-0 z-10 whitespace-nowrap bg-surface px-3 py-2.5 text-xs font-medium uppercase tracking-wider text-muted shadow-[inset_0_-1px_0_#232936]";
+  "sticky top-0 z-10 whitespace-nowrap bg-[#0e121a] px-3 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted shadow-[inset_0_-1px_0_rgba(255,255,255,0.08)]";
 
 function Th({
   children, field, sortField, sortDir, onSort, align = "left", className,
@@ -103,6 +103,7 @@ export default function LeaderboardTable({ rows, sectors }: Props) {
     vcp:      searchParams.get("vcp") === "1",
     volumeSurge:    searchParams.get("vol")  === "1",
     minProximity:   searchParams.get("prox") ?? "",
+    fundamental:    searchParams.get("fund") === "1",
   }));
   const [sortField, setSortField] = useState<SortField>(() => {
     const s = searchParams.get("sort") as SortField | null;
@@ -122,6 +123,7 @@ export default function LeaderboardTable({ rows, sectors }: Props) {
     if (filters.tt)           p.set("tt", "1");
     if (filters.vcp)          p.set("vcp", "1");
     if (filters.volumeSurge)  p.set("vol", "1");
+    if (filters.fundamental)  p.set("fund", "1");
     if (filters.minProximity) p.set("prox", filters.minProximity);
     if (sortField !== "composite_score") p.set("sort", sortField);
     if (sortDir !== "desc")              p.set("dir", sortDir);
@@ -158,18 +160,20 @@ export default function LeaderboardTable({ rows, sectors }: Props) {
   // NB: the API serialises SQLite booleans as 0/1, so use truthy checks, not === true.
   const ttCount  = useMemo(() => base.filter(x => !!x.trend_template_pass).length, [base]);
   const vcpCount = useMemo(() => base.filter(x => !!x.vcp_detected).length, [base]);
+  const fundamentalCount = useMemo(() => base.filter(x => !!(x as any).fundamental_pass).length, [base]);
 
   const filtered = useMemo(() => {
     let r = base;
     if (filters.tt)  r = r.filter(x => !!x.trend_template_pass);
     if (filters.vcp) r = r.filter(x => !!x.vcp_detected);
+    if (filters.fundamental) r = r.filter(x => !!(x as any).fundamental_pass);
 
     return [...r].sort((a, b) => {
       const av = ((a as unknown as Record<string, number | null>)[sortField]) ?? 0;
       const bv = ((b as unknown as Record<string, number | null>)[sortField]) ?? 0;
       return sortDir === "desc" ? bv - av : av - bv;
     });
-  }, [base, filters.tt, filters.vcp, sortField, sortDir]);
+  }, [base, filters.tt, filters.vcp, filters.fundamental, sortField, sortDir]);
 
   // Scores cluster in a narrow band (e.g. 78-93), so a 0-100 bar makes every
   // row look identical. Normalise the bar width to the visible range; the
@@ -221,10 +225,11 @@ export default function LeaderboardTable({ rows, sectors }: Props) {
           total={rows.length}
           ttCount={ttCount}
           vcpCount={vcpCount}
+          fundamentalCount={fundamentalCount}
         />
       </div>
 
-      <div className="fade-up fade-up-1 max-h-[75vh] overflow-auto rounded-lg border border-border">
+      <div className="apple-card max-h-[75vh] overflow-auto overscroll-contain">
         <table className="w-full text-sm">
           <thead>
             <tr>
@@ -241,6 +246,9 @@ export default function LeaderboardTable({ rows, sectors }: Props) {
               <th className={clsx(TH_BASE, "hidden text-center md:table-cell")} title="Volatility Contraction Pattern">
                 VCP
               </th>
+              <th className={clsx(TH_BASE, "hidden text-center lg:table-cell")} title="Fundamental Quality (P/E<30, ROE>15%, ROCE>15%, D/E<1, growth>10%)">
+                Quality
+              </th>
               <th className={clsx(TH_BASE, "hidden text-left sm:table-cell")}>30D</th>
               <th className={clsx(TH_BASE, "w-8")} />
             </tr>
@@ -248,7 +256,7 @@ export default function LeaderboardTable({ rows, sectors }: Props) {
           <tbody className="divide-y divide-border/60 bg-bg">
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={11} className="py-16 text-center text-muted">
+                <td colSpan={12} className="py-16 text-center text-muted">
                   No stocks match the current filters.
                 </td>
               </tr>
@@ -256,7 +264,7 @@ export default function LeaderboardTable({ rows, sectors }: Props) {
             {visibleRows.map((row, i) => (
               <tr
                 key={row.ticker}
-                className="group cursor-pointer transition-colors hover:bg-surface-2/60"
+                className="group cursor-pointer [contain:layout_style] hover:bg-surface-2/60"
                 onClick={() => router.push(`/stock/${encodeURIComponent(row.ticker)}`)}
               >
                 <td className={clsx("px-3 py-2.5 text-xs tabular-nums", rankClass(i))}>{i + 1}</td>
@@ -326,6 +334,11 @@ export default function LeaderboardTable({ rows, sectors }: Props) {
                     ? <span className="badge badge-blue">VCP</span>
                     : <span className="text-xs text-muted">—</span>}
                 </td>
+                <td className="hidden px-3 py-2.5 text-center lg:table-cell">
+                  {(row as any).fundamental_pass
+                    ? <span className="badge badge-bull text-[10px]">✓</span>
+                    : <span className="text-xs text-muted">—</span>}
+                </td>
                 <td className="hidden px-3 py-2.5 sm:table-cell">
                   <Sparkline data={row.sparkline ?? []} />
                 </td>
@@ -336,7 +349,7 @@ export default function LeaderboardTable({ rows, sectors }: Props) {
             ))}
             {visibleCount < filtered.length && (
               <tr ref={sentinelRef}>
-                <td colSpan={11} className="py-4 text-center text-xs text-muted">
+                <td colSpan={12} className="py-4 text-center text-xs text-muted">
                   Loading more — {filtered.length - visibleCount} remaining…
                 </td>
               </tr>

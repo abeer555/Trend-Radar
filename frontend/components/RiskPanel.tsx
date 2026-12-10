@@ -35,7 +35,7 @@ export default function RiskPanel({ stock }: Props) {
   const label = stock.risk_label ?? "Unknown";
 
   return (
-    <div className="rounded-lg border border-border bg-surface p-4">
+    <div className="apple-card p-5">
       <div className="mb-3 flex items-center justify-between">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">Risk Metrics</h3>
         <span className={clsx("rounded px-2 py-0.5 text-xs font-semibold", LABEL_COLORS[label])}>

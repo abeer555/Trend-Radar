@@ -73,13 +73,17 @@ def compute_vcp(df: pd.DataFrame) -> VCPResult:
     lows    = window["Low"].values
     volumes = window["Volume"].values
 
-    # ── Step 1: Require Stage-2-like condition (price above 50-day MA) ──────
-    # NOTE: when history is short we silently fall back to a shorter-window
-    # mean — less strict than a true 50-day MA, but avoids dismissing young
-    # IPOs / recent listings entirely.
+    # ── Step 1: Require Stage-2-like uptrend condition ─────────────────────
+    # Price must be above its 50-day MA, and when 150+ bars exist, MA50 > MA150
+    # so downtrending laggards cannot trigger VCP setups.
     ma50 = float(np.mean(closes[-min(50, len(closes)):]))
-    if closes[-1] < ma50 * 0.95:
+    if closes[-1] <= ma50:
         return _null   # not in an uptrend
+    full_closes = df["Close"].dropna().values
+    if len(full_closes) >= 150:
+        ma150 = float(np.mean(full_closes[-150:]))
+        if ma50 <= ma150 or closes[-1] <= ma150:
+            return _null
 
     # ── Step 2: Find swing highs and swing lows ─────────────────────────────
     swing_highs = _find_swings(highs, kind="high", window=5)
@@ -148,7 +152,8 @@ def compute_vcp(df: pd.DataFrame) -> VCPResult:
         stage = stages[i]
         prev  = stages[anchor]
 
-        is_tighter = stage["contraction"] < prev["contraction"] - VCP_TIGHTENING_TOLERANCE
+        tol = min(VCP_TIGHTENING_TOLERANCE, prev["contraction"] * 0.15)
+        is_tighter = stage["contraction"] < prev["contraction"] - tol
         if not is_tighter:
             anchor = i        # start a new run at this deeper/failed stage
             valid_count = 0
@@ -173,8 +178,8 @@ def compute_vcp(df: pd.DataFrame) -> VCPResult:
     if first_of_run["contraction"] > VCP_MAX_CONTRACTION_PCT * VCP_FIRST_CONTRACTION_TOLERANCE_MULT:
         return _null
 
-    # ── Step 5: Pivot — high of the most recent consolidation stage ──────────
-    recent_high_idx = stages[-1]["hi_idx"]
+    # ── Step 5: Pivot — high of the final contraction in the tightening run ─
+    recent_high_idx = stages[anchor]["hi_idx"]
     pivot = float(highs[recent_high_idx])
 
     # ── Step 6: Score (0-100) ───────────────────────────────────────────────

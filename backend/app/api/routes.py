@@ -63,6 +63,7 @@ def get_leaderboard(
     min_rs:         float | None = Query(None, ge=0, le=99),
     trend_template: bool | None = Query(None, description="Only trend-template passes"),
     vcp:            bool | None = Query(None, description="Only VCP setups"),
+    fundamental:    bool | None = Query(None, description="Only fundamentally strong stocks (P/E<30, ROE>15%, ROCE>15%, D/E<1, profit growth>10%, sales growth>10%)"),
     sort_by:        str = Query("composite_score"),
     order:          str = Query("desc", pattern="^(asc|desc)$"),
     limit:          int = Query(100, ge=1, le=500),
@@ -77,6 +78,7 @@ def get_leaderboard(
         min_rs         = min_rs,
         trend_template = trend_template,
         vcp            = vcp,
+        fundamental    = fundamental,
         sort_by        = sort_by,
         descending     = order == "desc",
         limit          = limit,
@@ -92,6 +94,7 @@ def build_leaderboard_payload(
     min_rs:         float | None = None,
     trend_template: bool | None = None,
     vcp:            bool | None = None,
+    fundamental:    bool | None = None,
     sort_by:        str = "composite_score",
     descending:     bool = True,
     limit:          int = 100,
@@ -105,6 +108,7 @@ def build_leaderboard_payload(
         min_rs         = min_rs,
         trend_template = trend_template,
         vcp            = vcp,
+        fundamental    = fundamental,
         sort_by        = sort_by,
         descending     = descending,
         limit          = limit,
@@ -148,7 +152,7 @@ def build_stock_payload(ticker: str, engine, scan_date: date | None = None) -> d
         return None
 
     # Parse JSON blobs
-    for key in ("sparkline_json", "top_factors_json"):
+    for key in ("sparkline_json", "top_factors_json", "price_warnings_json"):
         raw = row.pop(key, None)
         field_name = key.replace("_json", "")
         try:
@@ -172,7 +176,8 @@ def build_stock_payload(ticker: str, engine, scan_date: date | None = None) -> d
     row["entry_signal"] = _entry_signal(row)
 
     # Trend template criteria (stored as JSON booleans from scanner)
-    row["trend_template_criteria"] = _get_tt_criteria(ticker, row)
+    raw_tt = row.pop("trend_template_criteria_json", None)
+    row["trend_template_criteria"] = _get_tt_criteria(ticker, row, raw_tt)
 
     return row
 
@@ -459,8 +464,25 @@ def _entry_signal(row: dict) -> dict:
     }
 
 
-def _get_tt_criteria(ticker: str, row: dict) -> dict:
+def _get_tt_criteria(ticker: str, row: dict, raw_tt_json: str | None = None) -> dict:
     """Return a mapping of Trend Template criterion → pass/fail."""
+    if raw_tt_json:
+        try:
+            stored = json.loads(raw_tt_json)
+            if isinstance(stored, dict) and stored:
+                return {
+                    "Price > 50-day MA":              stored.get("above_ma50"),
+                    "Price > 150-day MA":             stored.get("above_ma150"),
+                    "Price > 200-day MA":             stored.get("above_ma200"),
+                    "150-day MA > 200-day MA":        stored.get("ma150_above_ma200"),
+                    "Price ≥ 30% above 52-wk low":    stored.get("above_52wk_low"),
+                    "Price within 25% of 52-wk high": stored.get("near_52wk_high"),
+                    "RS Rank ≥ 70":                   stored.get("rs_rank_gate"),
+                    "200-day MA rising":              stored.get("ma200_rising"),
+                }
+        except (json.JSONDecodeError, TypeError):
+            pass
+
     return {
         "Price > 50-day MA":         _bool(row.get("last_price"), row.get("ma50"), "gt"),
         "Price > 150-day MA":        _bool(row.get("last_price"), row.get("ma150"), "gt"),
@@ -471,7 +493,7 @@ def _get_tt_criteria(ticker: str, row: dict) -> dict:
         "Price within 25% of 52-wk high":
             _pct_within(row.get("last_price"), row.get("week52_high"), 0.25),
         "RS Rank ≥ 70":              (row.get("rs_rank") or 0) >= 70,
-        "200-day MA rising":         None,  # requires time-series; marked unknown here
+        "200-day MA rising":         None,  # fallback for legacy rows without stored criteria
     }
 
 

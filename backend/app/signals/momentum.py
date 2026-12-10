@@ -60,9 +60,11 @@ def compute_momentum(df: pd.DataFrame) -> MomentumResult:
         price_12m_ago = float(closes.iloc[-(p12 + 1)])
         price_1m_ago  = float(closes.iloc[-(p1m + 1)])
         # 12-month return from 12 months ago to 1 month ago (skip last month)
-        mom_12_1 = (price_1m_ago / price_12m_ago) - 1.0 if price_12m_ago else 0.0
+        mom_12_1 = (price_1m_ago / price_12m_ago) - 1.0 if price_12m_ago else float("nan")
     else:
-        mom_12_1 = 0.0
+        # Insufficient history for 12-1 momentum: emit NaN so short-history
+        # stocks are not ranked as having 0.0% return above negative-momentum stocks.
+        mom_12_1 = float("nan")
 
     # ── Risk-adjusted momentum (Sharpe-like, 6-month window) ──────────────
     window = min(126, n)
@@ -110,7 +112,7 @@ def compute_momentum(df: pd.DataFrame) -> MomentumResult:
     risk_adj_score = float(np.clip((risk_adj + 3) / 6 * 100, 0, 100))
 
     return MomentumResult(
-        momentum_12_1        = round(mom_12_1, 4),
+        momentum_12_1        = (round(mom_12_1, 4) if np.isfinite(mom_12_1) else float("nan")),
         momentum_12_1_score  = 50.0,      # placeholder; ranked in scanner
         risk_adj_momentum    = round(risk_adj, 4),
         risk_adj_score       = round(risk_adj_score, 2),

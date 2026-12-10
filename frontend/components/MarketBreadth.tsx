@@ -71,13 +71,13 @@ export default function MarketBreadth({ rows }: { rows: LeaderboardRow[] }) {
       {stats.map((s) => (
         <div
           key={s.label}
-          className="flex min-w-0 flex-col gap-1 rounded-xl border border-border bg-surface px-4 py-3 shadow-card"
+          className="apple-card apple-card-hover flex min-w-0 flex-col gap-1.5 px-4 py-3.5"
         >
-          <div className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-muted">
+          <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
             <s.icon className="h-3 w-3" />
             <span className="truncate">{s.label}</span>
           </div>
-          <span className={`text-xl font-semibold tabular-nums leading-tight ${s.tint.split(" ")[1]}`}>
+          <span className={`text-2xl font-semibold tracking-tight tabular-nums leading-tight ${s.tint.split(" ")[1]}`}>
             {s.value}
           </span>
           <span className="truncate text-xs text-muted">{s.note}</span>

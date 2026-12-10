@@ -85,11 +85,11 @@ export default function CommandPalette() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex h-8 items-center gap-2 rounded-md border border-border bg-surface-2 px-2.5 text-sm text-muted transition-colors hover:border-border-strong hover:text-text"
+        className="apple-pill flex h-8 items-center gap-2 border border-white/[0.08] bg-white/[0.05] px-3 text-[13px] text-muted hover:border-white/[0.16] hover:bg-white/[0.09] hover:text-text"
       >
         <Search className="h-3.5 w-3.5" />
-        <span className="hidden md:block">Search stocks</span>
-        <kbd className="hidden rounded border border-border bg-bg px-1.5 py-px font-mono text-[10px] md:block">
+        <span className="hidden md:block">Search</span>
+        <kbd className="hidden rounded-full border border-white/[0.1] bg-black/30 px-1.5 py-px font-mono text-[10px] text-text-dim md:block">
           ⌘K
         </kbd>
       </button>
@@ -97,12 +97,12 @@ export default function CommandPalette() {
       {/* Palette */}
       {open && (
         <div
-          className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm"
+          className="fixed inset-0 z-[100] bg-black/65 backdrop-blur-md"
           onMouseDown={e => { if (e.target === e.currentTarget) setOpen(false); }}
         >
-          <div className="pop-in mx-auto mt-[14vh] w-[min(560px,calc(100vw-2rem))] overflow-hidden rounded-xl border border-border bg-surface shadow-2xl shadow-black/60">
+          <div className="pop-in apple-glass mx-auto mt-[14vh] w-[min(560px,calc(100vw-2rem))] overflow-hidden rounded-2xl shadow-card-lg">
             {/* Input */}
-            <div className="flex items-center gap-2.5 border-b border-border px-4">
+            <div className="flex items-center gap-3 border-b border-white/[0.08] px-4">
               <Search className="h-4 w-4 flex-shrink-0 text-muted" />
               <input
                 ref={inputRef}
@@ -110,10 +110,10 @@ export default function CommandPalette() {
                 value={query}
                 onChange={e => setQuery(e.target.value)}
                 onKeyDown={onKeyDown}
-                placeholder="Jump to ticker or company…"
-                className="h-12 w-full bg-transparent text-sm text-text placeholder-muted focus:outline-none"
+                placeholder="Search ticker or company…"
+                className="h-13 py-3.5 w-full bg-transparent text-[15px] text-text placeholder-muted focus:outline-none"
               />
-              <kbd className="flex-shrink-0 rounded border border-border bg-bg px-1.5 py-px font-mono text-[10px] text-muted">
+              <kbd className="flex-shrink-0 rounded-md border border-white/[0.1] bg-white/[0.05] px-1.5 py-0.5 font-mono text-[10px] text-muted">
                 esc
               </kbd>
             </div>

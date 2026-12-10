@@ -45,7 +45,7 @@ export default function SetupPanel({ stock }: Props) {
     <div className="flex flex-col gap-4">
       {/* Entry signal */}
       {sig && (
-        <div className="rounded-lg border border-border bg-surface p-4">
+        <div className="apple-card p-5">
           <div className="mb-2 flex items-center gap-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted">Signal</span>
             <SignalBadge label={sig.label} />
@@ -57,7 +57,7 @@ export default function SetupPanel({ stock }: Props) {
       )}
 
       {/* Trend Template checklist */}
-      <div className="rounded-lg border border-border bg-surface p-4">
+      <div className="apple-card p-5">
         <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted">
           Minervini Trend Template
         </h3>
@@ -80,7 +80,7 @@ export default function SetupPanel({ stock }: Props) {
       </div>
 
       {/* VCP */}
-      <div className="rounded-lg border border-border bg-surface p-4">
+      <div className="apple-card p-5">
         <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted">
           Volatility Contraction Pattern (VCP)
         </h3>
@@ -150,8 +150,8 @@ export default function SetupPanel({ stock }: Props) {
 function SetupCard({ title, active, desc }: { title: string; active: boolean; desc: string }) {
   return (
     <div className={clsx(
-      "rounded-lg border p-3",
-      active ? "border-bull/30 bg-bull/5" : "border-border bg-surface"
+      "rounded-xl border p-3.5 transition-all duration-200",
+      active ? "border-bull/30 bg-bull/[0.07] shadow-[inset_0_1px_0_rgba(48,209,88,0.12)]" : "border-white/[0.07] bg-white/[0.025]"
     )}>
       <div className="mb-1 flex items-center gap-1.5">
         {active

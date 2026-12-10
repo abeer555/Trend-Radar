@@ -141,9 +141,9 @@ export default function RefreshControl() {
             : "Trigger a fresh scan on the backend"
       }
       className={[
-        "group inline-flex items-center gap-1.5 rounded-md border border-border",
-        "bg-surface px-2.5 py-1 text-xs font-medium transition-all",
-        "hover:border-border-strong hover:bg-surface-2/60",
+        "apple-pill group inline-flex h-8 items-center gap-1.5 border border-white/[0.08]",
+        "bg-white/[0.04] px-3 text-xs font-medium",
+        "hover:border-white/[0.16] hover:bg-white/[0.08]",
         "disabled:cursor-wait disabled:opacity-70",
         textClass,
       ].join(" ")}

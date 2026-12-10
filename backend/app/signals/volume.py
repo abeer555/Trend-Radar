@@ -36,10 +36,15 @@ def compute_volume(df: pd.DataFrame) -> VolumeResult:
     if "Volume" not in df.columns or "Close" not in df.columns:
         return _null
 
-    closes  = df["Close"].dropna()
-    volumes = df["Volume"].dropna()
-    if len(volumes) < 21:
+    # Drop rows where either Close or Volume is NaN together so both series
+    # always share the exact same date index (yfinance can emit NaN Close with
+    # non-NaN Volume on partial/non-trading bars).
+    valid = df[["Close", "Volume"]].dropna()
+    if len(valid) < 21:
         return _null
+
+    closes  = valid["Close"]
+    volumes = valid["Volume"]
 
     today_vol    = float(volumes.iloc[-1])
     avg_20d_vol  = float(volumes.iloc[-21:-1].mean())
@@ -51,9 +56,11 @@ def compute_volume(df: pd.DataFrame) -> VolumeResult:
     # Volume surge
     volume_surge = vol_ratio >= VOLUME_SURGE_MULTIPLIER
 
-    # Pocket pivot
+    # Pocket pivot (require price near/above 50-day MA so dead-cat bounces in
+    # Stage 4 downtrends do not score 100)
     pocket_pivot = False
-    if len(closes) >= VOLUME_LOOKBACK_DOWN_DAYS + 1 and len(volumes) >= VOLUME_LOOKBACK_DOWN_DAYS + 1:
+    in_uptrend_zone = len(closes) >= 50 and float(closes.iloc[-1]) >= float(closes.iloc[-50:].mean()) * 0.98
+    if in_uptrend_zone and len(closes) >= VOLUME_LOOKBACK_DOWN_DAYS + 1 and len(volumes) >= VOLUME_LOOKBACK_DOWN_DAYS + 1:
         # Today is an up-day if close > prior close
         today_is_up = float(closes.iloc[-1]) > float(closes.iloc[-2])
         if today_is_up:
@@ -64,8 +71,8 @@ def compute_volume(df: pd.DataFrame) -> VolumeResult:
             # alignment gnarliness and makes the NaN-at-position-0 from
             # `.diff()` explicit instead of relying on `NaN < 0 → False`).
             daily_diff = lookback_c.diff()
-            down_mask  = daily_diff.notna() & (daily_diff < 0)
-            down_vols  = lookback_v[down_mask]
+            down_mask  = (daily_diff.notna() & (daily_diff < 0)).to_numpy()
+            down_vols  = lookback_v.iloc[down_mask]
             if len(down_vols) > 0:
                 max_down_vol = float(down_vols.max())
                 pocket_pivot = today_vol > max_down_vol

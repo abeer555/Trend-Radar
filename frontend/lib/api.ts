@@ -64,6 +64,7 @@ export interface LeaderboardParams {
   min_rs?:         number;
   trend_template?: boolean;
   vcp?:            boolean;
+  fundamental?:    boolean;
   sort_by?:        SortField;
   order?:          "asc" | "desc";
   limit?:          number;
@@ -80,6 +81,7 @@ function leaderboardQuery(params: LeaderboardParams): string {
   if (params.min_rs != null)            q.set("min_rs", String(params.min_rs));
   if (params.trend_template != null)    q.set("trend_template", String(params.trend_template));
   if (params.vcp != null)               q.set("vcp", String(params.vcp));
+  if (params.fundamental != null)       q.set("fundamental", String(params.fundamental));
   if (params.sort_by)                   q.set("sort_by", params.sort_by);
   if (params.order)                     q.set("order", params.order);
   if (params.limit != null)             q.set("limit", String(params.limit));
@@ -96,6 +98,8 @@ function applyLeaderboardParams(rows: LeaderboardRow[], params: LeaderboardParam
   if (params.trend_template === false) out = out.filter((r) => !r.trend_template_pass);
   if (params.vcp === true)        out = out.filter((r) => !!r.vcp_detected);
   if (params.vcp === false)       out = out.filter((r) => !r.vcp_detected);
+  if (params.fundamental === true)  out = out.filter((r) => !!r.fundamental_pass);
+  if (params.fundamental === false) out = out.filter((r) => !r.fundamental_pass);
 
   const sortBy = params.sort_by;
   if (sortBy) {
@@ -134,7 +138,7 @@ export async function fetchLeaderboard(params: LeaderboardParams = {}): Promise<
     const rows = await live<LeaderboardRow[]>(`${BASE}/leaderboard?${leaderboardQuery(params)}`);
     // Cache the unfiltered superset so offline filtering works for any params.
     if (!params.sector && params.min_price == null && params.min_rs == null &&
-        params.trend_template == null && params.vcp == null) {
+        params.trend_template == null && params.vcp == null && params.fundamental == null) {
       lsWrite("leaderboard", rows);
     }
     return rows;

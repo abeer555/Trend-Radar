@@ -71,8 +71,8 @@ export default function StockClient({ ticker }: { ticker: string }) {
         <span className="font-mono text-text-dim">{ticker}</span>
       </nav>
       {/* Hero stat strip */}
-      <div className="fade-up overflow-hidden rounded-xl border border-border bg-surface">
-        <div className="flex flex-col gap-1 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:gap-3">
+      <div className="fade-up apple-card overflow-hidden">
+        <div className="flex flex-col gap-1 border-b border-white/[0.08] px-5 py-4 sm:flex-row sm:items-center sm:gap-3">
           <h1 className="font-mono text-xl font-semibold tracking-tight text-text">{ticker}</h1>
           <span className="w-fit rounded-full border border-border px-2 py-0.5 text-xs text-text-dim">
             {stock.sector ?? "—"}
@@ -139,7 +139,7 @@ export default function StockClient({ ticker }: { ticker: string }) {
       <Disclaimer />
 
       {/* Chart — degrade gracefully when chart data is unavailable */}
-      <div className="fade-up fade-up-1 rounded-xl border border-border bg-surface p-5">
+      <div className="fade-up fade-up-1 apple-card p-5">
         <h2 className="mb-4 text-xs font-semibold uppercase tracking-wider text-muted">Price Chart</h2>
         {chartData ? (
           <StockChart chartData={chartData} ticker={ticker} />
@@ -179,7 +179,7 @@ export default function StockClient({ ticker }: { ticker: string }) {
       </div>
 
       {/* Signal weights breakdown — uses the real per-signal 0-100 scores from the scan */}
-      <div className="rounded-xl border border-border bg-surface p-5">
+      <div className="apple-card p-5">
         <h2 className="mb-4 text-xs font-semibold uppercase tracking-wider text-muted">
           All Signal Scores
         </h2>
@@ -188,7 +188,11 @@ export default function StockClient({ ticker }: { ticker: string }) {
           <SignalCard label="12-1 Momentum"         score={stock.momentum_12_1_score} note={`${stock.momentum_12_1 != null ? fmtPct(stock.momentum_12_1, 1) : "—"} raw 12-1 return`} />
           <SignalCard label="Trend Template"        score={stock.trend_template_score} note={stock.trend_template_pass ? "All 8 Minervini criteria pass" : "Some criteria fail"} />
           <SignalCard label="VCP Pattern"           score={stock.vcp_score}           note={stock.vcp_detected ? `${stock.vcp_contractions} successive contractions` : "Not detected"} />
-          <SignalCard label="Mansfield Stage"       score={stock.mansfield_score}     note={`Stage ${stock.mansfield_stage2 ? "2 (Advancing)" : "1/3/4"}`} />
+          <SignalCard label="Mansfield Stage"       score={stock.mansfield_score}     note={
+            stock.mansfield_stage
+              ? ({ 1: "Stage 1 (Basing)", 2: "Stage 2 (Advancing)", 3: "Stage 3 (Topping)", 4: "Stage 4 (Declining)" }[stock.mansfield_stage] ?? "Stage 1/3/4")
+              : (stock.mansfield_stage2 ? "Stage 2 (Advancing)" : "Stage 1/3/4")
+          } />
           <SignalCard label="52-wk High Proximity"  score={stock.high_proximity_score} note={`${stock.high_proximity != null ? (stock.high_proximity * 100).toFixed(0) : "—"}% of 52-wk range`} />
           <SignalCard label="Frog-in-Pan (FIP)"     score={stock.frog_in_pan_score}   note={`ID metric: ${fmtNum(stock.frog_in_pan, 3)}`} />
           <SignalCard label="Risk-Adj Momentum"     score={stock.risk_adj_score}      note={`Sharpe-like: ${fmtNum(stock.risk_adj_momentum, 2)}`} />
@@ -202,7 +206,7 @@ export default function StockClient({ ticker }: { ticker: string }) {
 
 function SignalCard({ label, score, note }: { label: string; score: number | null; note: string }) {
   return (
-    <div className="rounded-lg border border-border bg-bg p-3">
+    <div className="rounded-xl border border-white/[0.07] bg-white/[0.025] p-3.5 transition-colors hover:border-white/[0.14] hover:bg-white/[0.04]">
       <div className="mb-1.5 text-xs font-medium text-muted">{label}</div>
       {score != null && <ScoreBar score={score} size="sm" />}
       <div className="mt-1 text-xs text-text-dim">{note}</div>
