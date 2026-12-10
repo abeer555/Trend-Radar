@@ -4,6 +4,8 @@
 
 :root {
   color-scheme: dark;
+  --font-sans: "IBM Plex Sans";
+  --font-mono: "IBM Plex Mono";
   --bg:          #080a0f;
   --surface:     #0f131c;
   --border:      #232b3d;

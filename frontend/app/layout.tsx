@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
 import { Star } from "lucide-react";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -9,21 +8,14 @@ import RefreshControl from "@/components/RefreshControl";
 import { OfflineProvider } from "@/lib/offline";
 import PrimaryNav from "@/components/PrimaryNav";
 import { ProvenanceProvider } from "@/components/ProvenanceRibbon";
+import "@fontsource/ibm-plex-sans/latin-400.css";
+import "@fontsource/ibm-plex-sans/latin-500.css";
+import "@fontsource/ibm-plex-sans/latin-600.css";
+import "@fontsource/ibm-plex-sans/latin-700.css";
+import "@fontsource/ibm-plex-mono/latin-400.css";
+import "@fontsource/ibm-plex-mono/latin-500.css";
+import "@fontsource/ibm-plex-mono/latin-600.css";
 import "./globals.css";
-
-const plexSans = IBM_Plex_Sans({
-  subsets:  ["latin"],
-  weight:   ["400", "500", "600", "700"],
-  variable: "--font-sans",
-  display:  "swap",
-});
-
-const plexMono = IBM_Plex_Mono({
-  subsets:  ["latin"],
-  weight:   ["400", "500", "600"],
-  variable: "--font-mono",
-  display:  "swap",
-});
 
 const REPO_URL = "https://github.com/abeer555/Trend-Radar";
 
@@ -51,7 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   // No third-party analytics scripts in the assistant/ops privacy mode, or when the personal workstation launcher sets NEXT_PUBLIC_TR_NO_TELEMETRY=1 (a private local tool must not call out).
   const assistantPrivacyMode = process.env.NEXT_PUBLIC_TR_NO_TELEMETRY === "1" || (process.env.NEXT_PUBLIC_TR_V2_ENABLED === "1" && (process.env.NEXT_PUBLIC_TR_V2_ASSISTANT === "1" || process.env.NEXT_PUBLIC_TR_V2_OPS === "1"));
   return (
-    <html lang="en" className={`${plexSans.variable} ${plexMono.variable}`}>
+    <html lang="en">
       <body className="flex min-h-screen flex-col bg-bg font-sans text-text antialiased">
         <OfflineProvider>
         <ProvenanceProvider>

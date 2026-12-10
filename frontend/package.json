@@ -11,6 +11,8 @@
     "snapshot-size": "du -sh public/data 2>/dev/null || echo 'no snapshot present'"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@fontsource/ibm-plex-sans": "5.3.1",
     "@tanstack/react-table": "^8.17.3",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
