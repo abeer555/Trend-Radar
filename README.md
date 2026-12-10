@@ -48,36 +48,125 @@ One user LaunchAgent, `com.trendradar.weekly-refresh`, runs on Friday 18:30 IST,
 
 ## Forecasting: what has been established
 
-Several hundred pre-registered or explicitly exploratory experiments ran from Nov to Dec 2026: learned models, neural and foundation models, earnings, announcements, insider and pledge data, options, securities lending, ownership, analyst estimates, macro shocks and more.
+Dozens of pre-registered studies, covering hundreds of model and feature variants, ran between November and December 2026. Each was written up with its protocol hash, its data and code hashes, and an independent review.
 
-Most were tested on a frozen point-in-time liquid-250 benchmark: 407 weekly origins (2019–2026), 20-session returns, exchange-reconstructed labels. Most of that history is now exposed, so new historical results are exploratory.
+**All historical numbers below are exploratory.** The 407 benchmark origins have been examined many times, so none of these numbers is independent confirmation. Intervals are 95%, from a moving-block bootstrap over origins.
 
-| Question | Answer |
+### The benchmark
+
+`TR_LIQ250_BENCHMARK_V2`, frozen and hashed:
+
+| Item | Definition |
 |---|---|
-| Can we predict a stock's 20-day **return**? | **No.** No model beats the historical median (miss about 8.24 pp) by the required 0.10 pp. |
-| Can we **rank** stocks? | **Modestly, in history.** Learned rankings reach a rank correlation of about 0.05–0.06 (momentum about 0.03), partly beyond momentum. Their top-20 holds fewer big winners and trades about 3× more, so **12-1 momentum still has the better top-20 net of costs**. That difference is not statistically resolved. |
-| **Probability** of a gain? | No skill beyond the base rate. |
-| Return **ranges**? | Calibrated in history; confirmation is prospective (DIST_RISK_v1, RANGE_IV_v1). |
+| Universe | The point-in-time liquid-250 roster at each origin, by exchange traded value, including names that later left the market |
+| Origins | 407 weekly origins, 2019-01-07 to 2026-10-19; 95,893 scored stock-dates |
+| Target | Return from the next regular open to the 20th regular close |
+| Labels | Rebuilt from the exchange's own daily files with corporate-action adjustments, verified against an independent price oracle |
+| Fits | Walk-forward only, with a 22-session embargo and refits every 13 origins |
 
-**Decision.**
+### Key results
+
+**1. Point return forecasts: no skill.**
+
+| Forecast | Mean absolute error (pp) | vs the historical median |
+|---|---|---|
+| Historical (matured) median | **8.236** | reference |
+| Zero | 8.240 | equivalent |
+| Best learned point model (price ridge) | ≈ 8.25 | −0.019 [−0.060, +0.025] |
+| All-signals STACK (ridge + boosted trees, 53 features) | 8.355 | worse |
+
+- Half of all misses exceed 6 pp, and 29% exceed 10 pp.
+- With hindsight-chosen weights, even the best possible combination of the held signals stays under the 0.10 pp improvement required (bound 0.058–0.090 pp).
+- **Result:** no stock-specific point forecast is shown. The app shows the unconditional median.
+
+**2. Ranking: a modest, real-looking signal in history.**
+
+| Ranking (407 origins) | Mean rank IC (Spearman) |
+|---|---|
+| C: rank-objective learner (ridge + boosted trees) | **0.064** |
+| STACK: point-objective learner (ridge + boosted trees) | **0.057** [0.032, 0.088] |
+| Price-only ridge | 0.035 |
+| 12-1 momentum | 0.031 [−0.008, +0.068] |
+
+- **Beyond momentum.** The learners' rank correlation with returns, after controlling for momentum and liquidity, is STACK 0.054 [0.036, 0.077] and C 0.057 [0.037, 0.081]. It is positive inside every momentum quintile.
+- **Caveat 1:** the learners' direct advantage over momentum in rank IC is not statistically resolved (STACK − momentum +0.025 [−0.006, +0.064]).
+- **Caveat 2:** part of the historical signal may come from survivorship and membership channels in some data families. The rank IC on a comparable, store-present population is about 0.04–0.06.
+- **Where the signal sits:**
+  - most of it is in the illiquid half of the roster (STACK 0.080 vs 0.032);
+  - it leans slightly toward identifying losers rather than winners.
+
+**3. Turning rankings into a portfolio: momentum still wins.**
+
+Equal-weight top 20 held 20 sessions; excess over the universe mean, per origin. Costs: 0.43 pp per round trip (statutory charges plus an assumed 0.10% slippage per side).
+
+| Policy | Gross | Net of costs | Weekly turnover | Top-20 picks in the realised top 10% |
+|---|---|---|---|---|
+| **12-1 momentum** | **+1.00 pp** | **+0.94 pp** | 15% | **17%** |
+| STACK | +0.83 pp | +0.59 pp | 55% | 12% |
+| C | +0.84 pp | +0.63 pp | 49% | 12% |
+
+- STACK trails momentum by 0.34 pp per origin. About half of that is extra trading cost, which is statistically clear. The other half is lower gross return, a point estimate only ([−0.87, +0.58]).
+- The learned top-20 holds significantly fewer extreme winners: 12% vs 17%, difference −0.052 [−0.078, −0.022].
+- Their turnover comes from the boosted-tree member reacting to small weekly feature changes. The ridge member turns over 28%; the tree member 59%.
+- **Two fixes were screened and stopped before testing:**
+  - a turnover-reducing retention band: expected +0.04 pp;
+  - a learned veto on momentum's picks: expected +0.18–0.20 pp.
+
+  Neither could be detected reliably: that needs about 550–790 weekly origins, or 11–15 years.
+
+**4. Probability of a gain:** no skill beyond the base rate (about 52% of 20-day windows are positive). The app shows only that base rate.
+
+**5. Return ranges: calibrated in history, being confirmed prospectively.**
+- The named-stock range model (DIST_RISK_v1) is calibrated on history and beats each stock's own-history ranges by about 1.5% in quantile loss. Its confirmation is running prospectively.
+- Option-implied volatility ranges beat volatility-scaled ranges by 1.1% in quantile loss, 3.8% narrower, but narrowly missed their pre-set bar. They are now a prospective study (RANGE_IV_v1).
+
+**6. Stability.** The boosted-tree learner is seed-chaotic: changing only its random seed moves the ranking more than small data corrections do (rank agreement 0.85).
+- Averaging over seeds raises agreement to about 0.95 (measured on 3-seed bags; the adopted 5-seed bag is projected higher) with no loss of accuracy. It is the research default, but not a predictive gain.
+
+### What else was tried and found no usable gain
+
+Each was tested once under a protocol fixed in advance:
+- **Earnings:** as-filed quarterly results, guidance, call transcripts.
+- **Fundamentals:** value, quality, investment, payout from exchange XBRL.
+- **Disclosures:** announcements, insider and promoter trades, pledges, order awards, credit ratings, shareholding changes, bulk and block deals.
+- **Market structure:** securities-lending fees and short interest, margin funding, option-implied features, trade counts and sizes.
+- **Attention and macro:** Wikipedia attention, RBI and Fed policy shocks, India VIX, index-membership flows.
+- **Price-model variants:** peer and correlation features, residual and volatility-adjusted momentum, recency weighting, rank objectives.
+- **Neural and foundation models:** TCN and GRU ensembles, StockMixer- and MASTER-style models, and zero-shot foundation models (Chronos-2, TimesFM 2.5, TiRex-2, Kronos-small).
+
+**Blocked by source or underpowered:** broker estimate histories behind logins, mutual-fund holdings across fund houses, and company guidance (too few comparable issuers).
+
+**Data-integrity defects found and corrected** before any prospective evaluation:
+- a live market-breadth input that was silently zero;
+- stale announcement views;
+- issuer-id renumbering;
+- missing exchange sessions;
+- split and bonus adjustments;
+- exchange date-format changes;
+- survivorship artefacts in store-only data.
+
+The prospective studies record these corrections as hash-linked amendments.
+
+### Decision
+
 - Historical research is **closed (STOP)**: further tuning on exposed history cannot resolve the remaining questions.
-- Momentum stays the economic reference.
+- 12-1 momentum stays the economic reference.
 - Learned research rankings use the registered features with a 5-seed GBT bag.
 - No point forecast or probability is shown beyond unconditional references.
 
 Research reopens only on one of these:
 - a genuinely new point-in-time data source;
 - a distinct mechanism;
-- prospective evidence reaching its boundary;
+- prospective evidence reaching its evaluation boundary;
 - a demonstrated integrity defect.
 
-The full story, latest first:
-- [`docs/forecasting/prospective-20261209/`](docs/forecasting/prospective-20261209/PROSPECTIVE_20261209.md);
-- [`realize-20261209/`](docs/forecasting/realize-20261209/REALIZE_20261209.md);
-- [`continuation-20261209/`](docs/forecasting/continuation-20261209/CONTINUATION_20261209.md);
-- [`release-20261209/`](docs/forecasting/release-20261209/RELEASE_20261209.md);
+**Detailed receipts, latest first:**
+- [`prospective-20261209`](docs/forecasting/prospective-20261209/PROSPECTIVE_20261209.md): S1 note and evidence preservation;
+- [`realize-20261209`](docs/forecasting/realize-20261209/REALIZE_20261209.md): ranking-to-return economics;
+- [`continuation-20261209`](docs/forecasting/continuation-20261209/CONTINUATION_20261209.md): population and stability;
+- [`release-20261209`](docs/forecasting/release-20261209/RELEASE_20261209.md): live-input amendments;
 - [`FINAL_FORECASTING_HANDOFF.md`](docs/forecasting/FINAL_FORECASTING_HANDOFF.md);
-- the inventory [`breakthrough/research_inventory.json`](docs/forecasting/breakthrough/research_inventory.json).
+- the full inventory [`research_inventory.json`](docs/forecasting/breakthrough/research_inventory.json).
 
 ### Prospective studies
 
