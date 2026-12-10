@@ -22,7 +22,7 @@ env/
 *.db-wal
 *.sqlite
 *.sqlite3
-
+report/
 # yfinance / data cache
 backend/cache/
 backend/data/*.pkl
